@@ -8,14 +8,34 @@ namespace MouseAssist.App.Improvements;
 
 /// <summary>
 /// Steuert den Hintergrunddienst aus dem Test-Hub: Profil schreiben (der Dienst lädt es selbst neu), starten, beenden,
-/// Autostart. Der Hub selbst installiert keinen Hook.
+/// Autostart. Der Hub selbst installiert keinen Hook. Der Dienst läuft aus einer eigenen Kopie unter
+/// %LOCALAPPDATA%\MouseAssist\agent (nie aus dem Hub-Ordner), damit er dort keine Dateien sperrt (Build, Update);
+/// eine neue Version wird beim Start übernommen, ein laufender alter Dienst dafür beendet.
 /// </summary>
 internal sealed class AgentController(AssistProfileStore store)
 {
     private readonly string _mutexName = AgentNames.Mutex;
     private readonly string _autostartName = AgentNames.Autostart;
 
-    private static string ExecutablePath => Path.Combine(AppContext.BaseDirectory, AgentNames.Executable);
+    /// <summary>Dateien des Dienstes, die neben dem Hub liegen und in die eigene Kopie gehören.</summary>
+    private static readonly string[] AgentFiles =
+    [
+        AgentNames.Executable,
+        "MouseAssist.Agent.dll",
+        "MouseAssist.Agent.deps.json",
+        "MouseAssist.Agent.runtimeconfig.json",
+        "MouseAssist.Core.dll",
+        "MouseAssist.Storage.dll",
+        "MouseAssist.Windows.dll",
+    ];
+
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
+
+    private static string SourceDirectory => AppContext.BaseDirectory;
+
+    private static string DeployDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MouseAssist", "agent");
+
+    private static string ExecutablePath => Path.Combine(DeployDirectory, AgentNames.Executable);
 
     public AssistProfile Profile => store.LoadProfile();
 
@@ -41,9 +61,29 @@ internal sealed class AgentController(AssistProfileStore store)
     /// <summary>Startet den Dienst, wenn ein aktives Profil vorliegt (z. B. beim Start des Hubs).</summary>
     public string? EnsureRunning()
     {
-        if (IsRunning)
+        var outdated = IsOutdated();
+        if (IsRunning && !outdated)
         {
             return null;
+        }
+
+        if (outdated)
+        {
+            // Läuft noch eine alte Version (oder eine aus dem Hub-Ordner), zuerst beenden, dann ersetzen.
+            if (IsRunning && !Stop())
+            {
+                return "Der laufende Hintergrunddienst ließ sich für das Update nicht beenden.";
+            }
+
+            if (Deploy() is { } deployError)
+            {
+                return deployError;
+            }
+
+            if (IsAutostartEnabled)
+            {
+                SetAutostart(true);
+            }
         }
 
         if (!File.Exists(ExecutablePath))
@@ -77,6 +117,75 @@ internal sealed class AgentController(AssistProfileStore store)
     }
 
     public void SetAutostart(bool enabled) => Autostart.Set(_autostartName, enabled ? ExecutablePath : null);
+
+    /// <summary>Kopie fehlt oder weicht vom Stand neben dem Hub ab (Größe oder Änderungszeit).</summary>
+    private static bool IsOutdated()
+    {
+        foreach (var name in AgentFiles)
+        {
+            var source = new FileInfo(Path.Combine(SourceDirectory, name));
+            if (!source.Exists)
+            {
+                continue;
+            }
+
+            var target = new FileInfo(Path.Combine(DeployDirectory, name));
+            if (!target.Exists || target.Length != source.Length || target.LastWriteTimeUtc != source.LastWriteTimeUtc)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string? Deploy()
+    {
+        try
+        {
+            Directory.CreateDirectory(DeployDirectory);
+            foreach (var name in AgentFiles)
+            {
+                var source = Path.Combine(SourceDirectory, name);
+                if (!File.Exists(source))
+                {
+                    return "Datei des Hintergrunddienstes fehlt: " + source;
+                }
+
+                var target = Path.Combine(DeployDirectory, name);
+                File.Copy(source, target, overwrite: true);
+                File.SetLastWriteTimeUtc(target, File.GetLastWriteTimeUtc(source));
+            }
+
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return "Der Hintergrunddienst konnte nicht bereitgestellt werden: " + ex.Message;
+        }
+    }
+
+    /// <summary>Stop-Ereignis setzen und warten, bis der Dienst seinen Mutex freigibt.</summary>
+    private bool Stop()
+    {
+        if (EventWaitHandle.TryOpenExisting(AgentNames.StopEvent, out var stop))
+        {
+            using (stop)
+            {
+                stop.Set();
+            }
+        }
+
+        var until = DateTime.UtcNow + StopTimeout;
+        while (IsRunning && DateTime.UtcNow < until)
+        {
+            Thread.Sleep(100);
+        }
+
+        // Kurz warten, bis der Prozess seine Dateien freigegeben hat.
+        Thread.Sleep(300);
+        return !IsRunning;
+    }
 
     private static bool Dispose(Mutex m)
     {
