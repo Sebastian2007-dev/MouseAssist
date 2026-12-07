@@ -1,0 +1,41 @@
+# Entwicklungsbacklog
+
+Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
+
+## Epic 0 – Grundlagen und Diagnose
+- [x] D01 Solution und Projekte erstellen; Core ohne Windows-Abhängigkeit.
+- [ ] D02 Monotone Zeit und typisiertes Ereignismodell; synthetische Events für Tests.
+- [ ] D03 Lokaler Ereignisrekorder in Testfenster; keine globale Aufzeichnung standardmäßig.
+- [ ] D04 Einzelklick- und Doppelklick-Aufgaben, erwartete Aktionen festlegen.
+- [ ] D05 Drag- und Explorer-Simulation mit Dummy-Dateien.
+- [ ] D06 Statistische Auswertung inkl. Perzentile und Datenexport.
+- [ ] D07 Pilot durchführen, offene Probleme ergänzen; Baseline dokumentieren.
+
+## Epic 1 – Native Einstellungen
+- [ ] W01 Native Einstellungen lesen und sichern.
+- [ ] W02 Kandidaten für Doppelklickzeit, Drag-Toleranz und Zeigergeschwindigkeit anbieten.
+- [ ] W03 Vorschau, Bestätigung und vollständige Rücknahme prüfen.
+
+## Epic 2 – Assistenz-Engine
+- [ ] A01 Zustandsautomat mit deterministischen Tests.
+- [ ] A02 Windows-Hook-Adapter und getrennte Raw-Input-Diagnostik.
+- [ ] A03 Klickstabilisierung mit Distanz-/Zeitgrenze.
+- [ ] A04 Drag-Freigabe und konsistente Ereignispaare.
+- [ ] A05 Eigene synthetische Eingaben markieren; Rekursion verhindern.
+- [ ] A06 Tray-Pause, Notfall-Hotkey, fail-open und Kompatibilitätstests.
+- [ ] A07 A/B-Pilot; Filter nur nach erfolgreicher Validierung freigeben.
+
+## Epic 3 – Personalisierung
+- [ ] P01 Versionierte lokale Profile und Reset.
+- [ ] P02 Empfehlung anhand Kalibrierungsdaten.
+- [ ] P03 Separater Validierungslauf und Vergleichsbericht.
+- [ ] P04 Optionaler Gerätewechsel-Hinweis und erneute Kalibrierung.
+
+## Später / Forschungsaufgaben
+- [ ] R01 Bestehende Assistenzsoftware und neuere Literatur vergleichen.
+- [ ] R02 Klickentprellung mit Gegenaufgaben prüfen.
+- [ ] R03 PointAssist-artigen Präzisionsmodus prototypisieren.
+- [ ] R04 Explorer-Kontext mittels UI Automation auf Machbarkeit prüfen.
+- [ ] R05 Scroll-, Tremor- und Drag-Lock-Ansätze abhängig vom Pilotbedarf.
+
+Definition of Done: Tests grün; Datenschutz und Rücknahme geprüft; keine ungewollten Seiteneffekte in Gegenaufgaben; Dokumentation aktualisiert; Nutzerwirkung nicht ohne Daten behauptet.

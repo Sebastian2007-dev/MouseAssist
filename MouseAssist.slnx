@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MouseAssist.App/MouseAssist.App.csproj" />
+    <Project Path="src/MouseAssist.Core/MouseAssist.Core.csproj" />
+    <Project Path="src/MouseAssist.Diagnostics/MouseAssist.Diagnostics.csproj" />
+    <Project Path="src/MouseAssist.Storage/MouseAssist.Storage.csproj" />
+    <Project Path="src/MouseAssist.Windows/MouseAssist.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MouseAssist.Tests/MouseAssist.Tests.csproj" />
+  </Folder>
+</Solution>

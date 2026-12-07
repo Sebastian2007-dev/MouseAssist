@@ -1,0 +1,61 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Repository status
+
+"Adaptive Mouse Assistance": a local Windows app that measures a person's individual mouse-handling problems (slipping clicks, accidental drags, failed double-clicks, accidental renames in Explorer) and offers validated, reversible assistance. The German planning documents are the spec. The solution skeleton exists (backlog D01); the projects are still empty. Track progress by ticking items in `BACKLOG.md`.
+
+All docs and code comments are written in German; keep new or edited documentation in German and in the same terse style.
+
+## Commands
+
+```sh
+dotnet build                      # whole solution (MouseAssist.slnx)
+dotnet test                       # all tests
+dotnet test --filter "FullyQualifiedName~CoreIndependenceTests"   # single class/test
+dotnet run --project src/MouseAssist.App
+```
+
+- SDK pinned to .NET 10 via `global.json` (a .NET 11 SDK is also installed; don't retarget).
+- `Directory.Build.props` sets `TreatWarningsAsErrors` and `AnalysisLevel=latest-recommended`, so analyzer warnings break the build. CA1707 (underscores) is disabled only for `tests/**` in `.editorconfig`.
+- Test stack: xUnit v2, single project `tests/MouseAssist.Tests` (net10.0-windows, references everything except App). `Architecture/CoreIndependenceTests` fails if Core targets Windows or references Windows/WPF/other MouseAssist assemblies.
+
+## Document map
+
+- `SOFTWAREPLAN.md` – the source of truth: requirements (F01–F10), architecture, filter design, data model, safety rules, roadmap phases 0–5.
+- `BACKLOG.md` – work packages with IDs (D01…, W01…, A01…, P01…, R01…) and the Definition of Done. Reference these IDs in commits/issues.
+- `PROBLEMKATALOG.md` – problems P01–P14 with evidence status (E = studied in sources, H = project hypothesis).
+- `TESTKONZEPT.md` – pilot test battery, metric definitions (e.g. click drift = *max* distance from Down position until Up, not end distance), A/B design, automated test groups.
+- `FORSCHUNG.md` + `studies/S01–S07` – study notes; paraphrased abstracts, not a systematic review. Study IDs (S03 etc.) are cited from other docs.
+
+Cross-references between docs use these IDs; keep them consistent when renumbering or adding entries.
+
+## Architecture
+
+C#/.NET 10 LTS, WPF, MVVM; no kernel driver in the MVP. Projects (`src/`, `tests/`); dependencies only point toward Core:
+
+- `MouseAssist.Core` (net10.0, no references) – event model, gesture state machine, filters, statistics; **must have no Windows dependency** (so it can be unit/replay-tested).
+- `MouseAssist.Windows` (net10.0-windows → Core) – WH_MOUSE_LL hook, Raw Input, SystemParametersInfo/SetDoubleClickTime, SendInput, DPI, hotkey. All native interop isolated here.
+- `MouseAssist.Diagnostics` (net10.0 → Core) – test tasks, evaluation, recommendations.
+- `MouseAssist.Storage` (net10.0 → Core) – JSON profiles, optional SQLite measurements.
+- `MouseAssist.App` (WPF, net10.0-windows → all) – UI, calibration, profiles, tray.
+- `MouseAssist.Tests` – unit, replay, integration, UI tests.
+
+Data flow: Windows adapter → (measurement/diagnostics) and (gesture state machine → filter policy → Windows output); calibration produces profiles/recommendations that configure the filter policy; UI/tray and emergency-off control it.
+
+Gesture state machine: Idle → PressedCandidate → Dragging or Released → Idle. Suppressed small movements must never be replayed later as a jump; every Up must stay consistent with its Down.
+
+## Non-negotiable design constraints
+
+- **Fail-open**: on any error stop filtering new input, finish running gestures consistently, never leave a button stuck down.
+- Hook callback must not block on I/O or UI; write into a bounded queue and disable assistance on overload. Target: hook decision P99 < 1 ms.
+- Assistance starts disabled until the user confirms a profile; pause via tray and global hotkey. No admin rights required. Secure Desktop unsupported.
+- Prefer native Windows settings over custom filtering; back up original values and support full restore.
+- Mark own SendInput events and prevent recursion. Handle multi-monitor, negative coordinates, DPI scaling.
+- Never silently merge two separate clicks into a double-click; never adjust parameters mid-gesture.
+- Privacy: no window titles, file names or keystrokes stored; raw input data only during explicit tests; local only, no cloud/account/AI dependency.
+- Destructive tests (Explorer move/rename) use dummy files only.
+- Every assistance feature must be tested against its counter-task (drag protection vs. intentional drag, double-click help vs. separate single clicks, smoothing vs. fast movement). Parameter values in the docs (e.g. 200–400 ms cursor freeze) are candidates to validate, not defaults. No efficacy claims without measured data; no medical diagnosis.
+
+Recommended order: Phase 0 diagnostic app (no input manipulation at all) and pilot before implementing global input filters.

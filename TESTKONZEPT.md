@@ -1,0 +1,56 @@
+# Test- und Kalibrierungskonzept
+
+## 1. Pilot
+Mit Einwilligung zunächst ein bis drei freiwillige Personen testen; Ergebnisse sind individuell, nicht repräsentativ. Vor Beginn Mausmodell, Zeigeroptionen, DPI, Bildschirm, dominante Hand (freiwillig) und subjektive Schwierigkeiten dokumentieren. Keine Diagnosen erheben. Alle Aufgaben in einer isolierten Testoberfläche, keine echten Dateien.
+
+## 2. Testbatterie
+| Aufgabe | Vorgeschlagene Wiederholungen | Primärer Messwert |
+|---|---:|---|
+| Ziele einfach anklicken, mehrere Größen und Abstände | 30 | Trefferquote, maximale Bewegung während Druck |
+| Ordner doppelklicken | 20 | Erfolgsquote, Zeit-/Ortsabstand |
+| Zwei getrennte Einzelklicks | 15 | fälschliche Doppelklicks |
+| Objekte bewusst ziehen und ablegen | 20 | Erfolgsquote, Startverzögerung, Drop-Abweichung |
+| Simulierter Explorer mit Öffnen/Umbenennen/Verschieben | 15 | unbeabsichtigte Aktionen |
+| Zeiger ruhig im Ziel halten | 3 × 5 s | Streuung und maximale Auslenkung |
+| Zu markierter Zeile scrollen | 10 | Überschießen, Korrekturen |
+
+Anzahl und Dauer sind vorgeschlagene Startwerte. Pausen jederzeit, keine erzwungene Geschwindigkeit. Übungsversuche nicht in Auswertung einbeziehen. Aufgaben verständlich vorlesen oder anzeigen; Nutzer darf abbrechen.
+
+## 3. Messgrößen
+- Fehlerquote = fehlerhafte Versuche / gültige Versuche; Abbrüche separat.
+- Klickdrift = max euklidische Distanz zur Down-Position bis Up; nicht nur Enddistanz.
+- Doppelklickintervall = Down2 − Down1; zusätzlich Up1 → Down2 und Ortsdifferenz erfassen.
+- Drag-Erfolg = korrektes Objekt im vorgesehenen Ziel; Startverzögerung und Fehler beim Loslassen separat.
+- Zielerfassungszeit, Median/P90; subjektive Anstrengung und Zufriedenheit auf verständlicher Skala 1–5.
+- Werte mit physischer Pixel-/DPI-Konfiguration dokumentieren; Gerätewechsel nicht ungeprüft zusammenfassen.
+
+## 4. Experiment
+A = bestehende Einstellungen; B = native Optimierung oder ein einzelner Filter. Erst Übung, dann A/B-Blöcke in wechselnder Reihenfolge (AB/BA), möglichst an mehreren Tagen. Gleiche Zielgrößen und vergleichbare Distanzen, randomisierte Reihenfolge innerhalb der Blöcke. Parameter auf Kalibrierungsdaten wählen, auf separaten Versuchen validieren. Mehrere Filter erst danach gemeinsam prüfen.
+
+Vorgeschlagene Pilot-Abnahme: mindestens 20 % relative Fehlerreduktion bei der betroffenen Aufgabe, keine deutliche Verschlechterung bei Gegenaufgaben, subjektive Zustimmung. Bei sehr wenigen Ausgangsfehlern absolute Zahlen statt relativer Prozentwerte verwenden. Zielwerte sind nicht aus Studien abgeleitet und können nach Baseline angepasst werden. Keine statistische Signifikanz aus einem Einzelpilot behaupten.
+
+## 5. Automatisierte Tests
+| Gruppe | Beispiele |
+|---|---|
+| Unit | Grenzen inkl. Gleichheit, Zeitablauf, Nullbewegung, negative Koordinaten, getrennte Klicks |
+| Replay | aufgezeichnete oder synthetische Ereignisse deterministisch wiedergeben; erwartete Down/Up-Folge vergleichen |
+| Robustheit | Queue voll, App-Absturz, Hook-Ausfall, Schlafmodus, Gerätewechsel, Profilwechsel mitten in Geste |
+| Integration | Explorer-Testverzeichnis, Browser, Texteditor, WPF/Win32, erhöhte Anwendungen als bekannte Grenze |
+| Performance | Hook-Latenz P50/P95/P99, CPU, Speicher, Ereignisverlust bei hoher Pollingrate |
+| Accessibility | Tastaturnavigation, Skalierung, Kontrast, Screenreader, verständliche Pause |
+| Rücknahme | Einstellungen restaurieren, Deinstallation, Hotkey während Drag, kein hängender Tastenzustand |
+
+## 6. Berichtsvorlage
+Test-ID: ___ · Profil: ___ · Gerät: ___ · Windows/DPI: ___ · Bedingung A/B: ___
+
+| Aufgabe | Versuche | Fehler A | Fehler B | Medianzeit A/B | Anmerkungen |
+|---|---:|---:|---:|---|---|
+| Einzelklick | | | | | |
+| Doppelklick | | | | | |
+| Drag | | | | | |
+| Explorer | | | | | |
+
+Unerwartete Probleme: ___  
+Nutzerfeedback: ___  
+Entscheidung (behalten/anpassen/verwerfen): ___  
+Begründung: ___

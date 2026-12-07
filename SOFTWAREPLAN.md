@@ -1,0 +1,97 @@
+# Softwareplan – Adaptive Mouse Assistance
+
+**Version:** 0.1 · 07.12.2026 · Konzept, nicht implementiert
+
+## 1. Vision und Zielgruppe
+Eine lokal arbeitende Windows-Anwendung soll Menschen mit Schwierigkeiten bei der Mausbedienung unterstützen. Ausgangspunkt sind unbeabsichtigtes Verschieben und Umbenennen beim Versuch, Dateien zu öffnen. Die Anwendung soll individuelle Bedienprobleme messen, geeignete Hilfen vorschlagen und deren Wirkung überprüfen. Alter allein ist kein Auswahlkriterium; auch vorübergehende Einschränkungen oder unterschiedliche Eingabegeräte kommen infrage. Keine medizinische Diagnose.
+
+## 2. Ziele und Nichtziele
+- Weniger unbeabsichtigte Aktionen bei gleichbleibender Kontrolle über absichtliche Aktionen.
+- Verständliche Kalibrierung ohne technische Vorkenntnisse; alle Einstellungen rückgängig machbar.
+- Lokale Verarbeitung, keine Cloud, kein Konto, keine KI-Abhängigkeit.
+- MVP: Maus, Windows 11, normale Desktop-Anwendungen. Touch, Tastaturassistenz, Spiele, Secure Desktop und medizinische Klassifikation sind zunächst ausgeschlossen.
+
+## 3. Anforderungen
+| ID | Anforderung | Priorität |
+|---|---|---|
+| F01 | Geführte Tests für Klick, Doppelklick, Drag-and-drop und Zielerfassung | Muss |
+| F02 | Messdaten und Baseline pro Nutzer und Gerät | Muss |
+| F03 | Empfehlung vorhandener Windows-Mauseinstellungen mit Rücknahme | Muss |
+| F04 | Individuell konfigurierbare Klickstabilisierung und Drag-Schutz | Muss |
+| F05 | Vergleich mit/ohne Hilfe, anschließend explizite Freigabe | Muss |
+| F06 | Pause per Tray und globalem Tastenkürzel; sicherer Abbruch | Muss |
+| F07 | Klickentprellung und optionale Doppelklickunterstützung | Soll |
+| F08 | Tremor-/Präzisionsfilter, Scrollhilfe, Zeigerhervorhebung | Später |
+| F09 | Kontextbezogener Explorer-Schutz gegen Umbenennen | Experimentell |
+| F10 | Langzeitbeobachtung mit lokaler, freiwilliger Statistik | Später |
+
+## 4. Architektur
+Vorschlag: C#/.NET 10 LTS, WPF, MVVM; Native Interop isoliert. Kein Treiber im MVP.
+
+```mermaid
+flowchart TD
+  A[Windows Eingaben] --> B[Windows Adapter]
+  B --> C[Messung und Diagnose]
+  B --> D[Gesture State Machine]
+  D --> E[Filter Policy]
+  E --> F[Windows Ausgabe]
+  C --> G[Kalibrierung und Auswertung]
+  G --> H[Profil und Empfehlung]
+  H --> E
+  I[WPF UI und Tray] --> H
+  I --> J[Notabschaltung]
+  J --> E
+```
+
+| Projekt | Verantwortung |
+|---|---|
+| MouseAssist.Core | Ereignismodell, Zustandsautomat, Filter, Statistik; ohne Windows-Abhängigkeit |
+| MouseAssist.Windows | Hook, Raw Input, Systemparameter, SendInput, DPI, Hotkey |
+| MouseAssist.Diagnostics | Testaufgaben, Auswertung, Empfehlungen |
+| MouseAssist.App | WPF, Kalibrierung, Profile, Tray, barrierearme UI |
+| MouseAssist.Storage | JSON-Profile, optionale SQLite-Messdaten |
+| MouseAssist.Tests | Unit-, Replay-, Integrations- und UI-Tests |
+
+### Windows-Integration
+- WH_MOUSE_LL für schnelle Filterentscheidungen; Callback darf weder auf I/O noch auf UI warten. Daten in begrenzte Queue schreiben; bei Überlastung Assistenz deaktivieren.
+- Raw Input separat zur Beobachtung physischer Eingaben, insbesondere Gerätezuordnung; Ereignisse nicht blind mit Hook-Ereignissen gleichsetzen.
+- SystemParametersInfo / SetDoubleClickTime für native Einstellungen bevorzugen. Änderungen können global wirken; alte Werte sichern und Wiederherstellung anbieten.
+- SendInput nur für notwendige synthetische Ereignisse; eigene Ereignisse markieren, Rekursion vermeiden. UIPI und erhöhte Anwendungen begrenzen die Wirkung. Secure Desktop nicht unterstützen.
+- Multi-Monitor, negative Koordinaten, DPI-Skalierung und unterschiedliche Mausbeschleunigung berücksichtigen.
+- Technische Quellen: [LowLevelMouseProc](https://learn.microsoft.com/en-us/windows/win32/winmsg/lowlevelmouseproc), [Raw Input](https://learn.microsoft.com/en-us/windows/win32/inputdev/raw-input), [SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput), [SystemParametersInfo](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow).
+
+## 5. Filterdesign
+### Gestenerkennung
+Zustände: Idle → PressedCandidate → Dragging oder Released → Idle. Bei Down Startposition und monotone Zeit merken. Kleine Bewegung innerhalb der individuellen Toleranz wird bei aktiver Hilfe unterdrückt. Überschreitet die Bewegung die konfigurierte Drag-Grenze oder erfüllt sie eine validierte Drag-Regel, wird bewusstes Ziehen freigegeben. Keine nachträgliche Wiederholung unterdrückter Bewegungen als Sprung. Up muss immer konsistent mit Down verarbeitet werden. Rechtsklick, Mehrtasten und Abbruch separat behandeln.
+
+### Cursor Freeze
+Kurze Stabilisierung rund um den Tastendruck. Zeit und Distanz getrennt konfigurierbar, Drag muss möglich bleiben. 200–400 ms aus S03 sind Testkandidaten, keine universelle Einstellung. Auch kürzere Fenster testen.
+
+### Doppelklick
+Zuerst Windows-Zeit und räumliche Toleranz messen und anpassen. Eigene Synthese nur experimentell: zwei unabhängige Klicks dürfen nicht ungefragt in einen Doppelklick umgewandelt werden. Ein langsamer zweiter Klick kann im Explorer Umbenennen auslösen; globale Erkennung der Absicht ist unmöglich.
+
+### Adaptive Empfehlungen
+Aus absichtlichen Einzelklicks P50/P90/P95 der maximalen Bewegung bestimmen; aus Doppelklicks Zeit- und Ortsabstände bestimmen. Kandidaten anhand der Drag- und getrennten Einzelklick-Aufgaben validieren. Keine automatische Anpassung mitten in einer Geste. Vorschläge begrenzen, erklären, bestätigen lassen und mit vorherigem Profil vergleichen. Bei unzureichenden Daten keine Änderung.
+
+## 6. Datenmodell
+`InputEvent`: monotone Zeit, Typ, Position, Tastenstatus, Herkunft, optional Geräte-ID. `Trial`: Aufgabe, erwartete Aktion, Ergebnis, Dauer, Fehlerklasse, Profil-ID. `Profile`: Version, Gerätebezug, DPI-Kontext, Filterkonfiguration, ursprüngliche Windows-Einstellungen. `CalibrationReport`: Stichprobengröße, Kennzahlen, Kandidaten, Vergleichsergebnis. Keine Fenstertitel, Dateinamen oder Tastatureingaben speichern. Rohdaten standardmäßig nur während expliziter Tests, Löschung und Export ermöglichen.
+
+## 7. Qualitätsanforderungen und Sicherheitsmechanismen
+- Fail-open: bei Fehlern neue Eingaben nicht filtern; laufende Gesten konsistent beenden, keine hängenden Tasten.
+- Hotkey und Tray-Pause; beim Start zunächst deaktiviert, bis Profil bestätigt ist. Keine Administratorrechte voraussetzen.
+- Vorschlag als Engineering-Ziel: Hook-Entscheidung P99 unter 1 ms im Benchmark; kein zusätzlicher wahrnehmbarer Lag bei deaktivierten Filtern.
+- UI per Tastatur bedienbar, große Bedienelemente, skalierbare Schrift, verständliche Anweisungen.
+- Keine realen Dateien für destruktive Tests. Keine Wirksamkeitsversprechen ohne Messung.
+
+## 8. Roadmap und Abnahme
+| Phase | Ergebnis | Abnahmekriterium |
+|---|---|---|
+| 0 | Diagnose-App | Reproduzierbare Aufgaben, Export, keinerlei Eingabemanipulation |
+| 1 | Native Einstellungshilfe | Vorher/Nachher-Test, Rücknahme funktioniert |
+| 2 | Klickstabilisierung und Drag-Schutz | Replay-Tests, keine hängenden Tasten, Pilot zeigt Nutzen ohne unvertretbare neue Fehler |
+| 3 | Adaptive Profile | Kandidaten aus Messdaten, unabhängiger Validierungssatz, Zustimmung |
+| 4 | Erweiterungen | Je Funktion eigene Evidenz und A/B-Test |
+| 5 | Veröffentlichung | Installations-/Deinstallationsprüfung, Datenschutz, Kompatibilitätsmatrix |
+
+## 9. Offene Entscheidungen
+Name, Lizenz, unterstützte Windows-Versionen, Installer, genaue Filtergrenzen und Umfang der Langzeitmessung sind noch offen. MVP-Technik und Reihenfolge sind Vorschläge. Erst Diagnose mit realen Nutzern durchführen, dann anhand der Daten priorisieren. Siehe [Forschungsübersicht](FORSCHUNG.md), [Problemkatalog](PROBLEMKATALOG.md), [Testkonzept](TESTKONZEPT.md) und [Backlog](BACKLOG.md).
