@@ -61,7 +61,7 @@ Planned split (user requirement, SOFTWAREPLAN §4): the WPF app is the test hub;
 
 App side: task view models derive from `Trials.TrialRunnerViewModel<…>` (commands, instruction/progress/feedback texts, optional `PresentationDelay`, `Tick` polling) and attach via `TrialRunnerViewSupport.Attach(view, canvas)`; they also implement `IReportSource` for summaries and export (`Reporting/ReportViewModel`, export only on explicit click into a user-chosen folder); subclasses only place targets (DIPs → screen px via `ITargetSurface`) and render live state (the Explorer view re-derives selection/drag/rename from the simulator after each event).
 
-Gesture state machine: Idle → PressedCandidate → Dragging or Released → Idle. Suppressed small movements must never be replayed later as a jump; every Up must stay consistent with its Down.
+Gesture state machine (`Core.Gestures.GestureStateMachine`, A01): Idle → PressedCandidate → Dragging or Released → Idle. It only decides about moves (Pass/SuppressMove); Down/Up/wheel always pass. Positions are hook-style (cursor + delta); `GestureReplay` simulates the cursor for physical recordings. Suppressed small movements must never be replayed later as a jump; every Up must stay consistent with its Down.
 
 ## Non-negotiable design constraints
 

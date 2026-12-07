@@ -22,7 +22,7 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 - [x] W06 Dateien-Test: Zieldatei und Zielordner deutlich markiert (geprüft wird Bedienung, nicht Suchen; Sehbeeinträchtigung).
 
 ## Epic 2 – Assistenz-Engine
-- [ ] A01 Zustandsautomat mit deterministischen Tests.
+- [x] A01 Zustandsautomat mit deterministischen Tests. (`Core.Gestures`: Klickstabilisierung nach Down und optional nach Up, `GestureReplay` bildet den Hook nach und wertet Aufzeichnungen mit Kandidatenwerten neu aus.)
 - [ ] A02 Windows-Hook-Adapter und getrennte Raw-Input-Diagnostik.
 - [ ] A03 Klickstabilisierung mit Distanz-/Zeitgrenze.
 - [ ] A04 Drag-Freigabe und konsistente Ereignispaare.
@@ -30,6 +30,8 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 - [ ] A06 Tray-Pause, Notfall-Hotkey, fail-open und Kompatibilitätstests.
 - [ ] A07 A/B-Pilot; Filter nur nach erfolgreicher Validierung freigeben.
 - [ ] A08 Hintergrunddienst als eigener Prozess ohne Fenster: Autostart (HKCU Run), bestätigtes Profil laden, Named Pipe zum Test-Hub, Notaus per Hotkey.
+- [ ] A10 Präzisionsbremse (vgl. R03): bei langsamer Korrekturbewegung nahe dem Bewegungsende Verstärkung senken; gegen Overshoot und seitliches Danebenliegen. Gegenaufgabe: schnelles Zielen, Zeichnen.
+- [ ] A11 Wirkung offline prüfen: aufgezeichnete Zielen-/Klickversuche per Replay mit Kandidatenwerten neu auswerten, bevor ein Filter live läuft.
 - [ ] A09 Richtungsabhängige Empfindlichkeit (Verstärkung je Richtung, optional Drehausgleich) aus Zielen-Daten; Gegenaufgabe: schnelle Bewegungen und Zeichnen. (Analyse und Anzeige im Hub vorhanden.)
 
 ## Epic 3 – Personalisierung

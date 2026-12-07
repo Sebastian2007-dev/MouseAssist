@@ -75,6 +75,16 @@ Zustände: Idle → PressedCandidate → Dragging oder Released → Idle. Bei Do
 ### Cursor Freeze
 Kurze Stabilisierung rund um den Tastendruck. Zeit und Distanz getrennt konfigurierbar, Drag muss möglich bleiben. 200–400 ms aus S03 sind Testkandidaten, keine universelle Einstellung. Auch kürzere Fenster testen.
 
+### Assistenz-Kandidaten aus dem Eigentest (Dezember 2026, ein Teilnehmer, H)
+| Befund | Kandidat | Stufe |
+|---|---|---|
+| Getrennte Klicks als Doppelklick gewertet (0 %) | Doppelklickzeit 250 ms (nativ, übernommen) | Phase 1 |
+| Erste Bewegung zu kurz (85 %) | Zeigergeschwindigkeit +2 (nativ, Vorschlag) | Phase 1 |
+| Seitlich daneben (38 %), Overshoot (23 %) | Präzisionsbremse (A10), ggf. Drehausgleich je Richtung (A09) | Phase 2, Hintergrunddienst |
+| Umbenennen beginnen 80 % | Explorer-Schutz (F09, R04) | später |
+| Klickdrift (allgemein) | Klickstabilisierung (A03, Automat vorhanden) | Phase 2 |
+Reihenfolge: erst native Werte nachtesten, dann Filter per Replay (A11) offline prüfen, erst danach live im Dienst.
+
 ### Doppelklick
 Zuerst Windows-Zeit und räumliche Toleranz messen und anpassen. Eigene Synthese nur experimentell: zwei unabhängige Klicks dürfen nicht ungefragt in einen Doppelklick umgewandelt werden. Ein langsamer zweiter Klick kann im Explorer Umbenennen auslösen; globale Erkennung der Absicht ist unmöglich.
 
