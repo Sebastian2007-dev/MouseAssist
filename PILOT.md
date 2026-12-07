@@ -41,7 +41,7 @@ Geschätzte Dauer 25–40 Minuten inkl. Pausen (Annahme, nach dem ersten Lauf ko
 Status: **Werkzeug vorhanden, noch kein Lauf.** Erst nach der Baseline und einer bestätigten Anpassung (Verbesserungen → Nachtest → „Behalten“).
 1. Startseite → „Hilft die Anpassung wirklich?“ → „A/B-Vergleich starten“. Die App wählt die betroffenen Tests inkl. Gegenaufgabe (Klicks ruhig halten → Klicken + Ziehen; Zeiger/Richtung/Drehung/Bremse → Zielen; Windows-Doppelklick → Klicken + Dateien; Drag-Schwelle → Klicken, Ziehen, Dateien).
 2. Block A = Originalwerte ohne Hintergrunddienst, Block B = aktueller Stand; Reihenfolge abwechselnd AB/BA, umgeschaltet beim Einstieg in den Block. Der Person nicht sagen, welcher Block welcher ist (Seitentext zeigt es; ggf. abdecken).
-3. Ergebnis: Note je Test ohne/mit, Protokoll je Test in `%LOCALAPPDATA%\MouseAssistb-log.jsonl` (Datum, Reihenfolge, Test, Note A/B, Änderung; keine Rohdaten). Abbruch stellt B wieder her.
+3. Ergebnis: Note je Test ohne/mit, Protokoll je Test in `%LOCALAPPDATA%\MouseAssist\ab-log.jsonl` (Datum, Reihenfolge, Test, Note A/B, Änderung; keine Rohdaten). Abbruch stellt B wieder her.
 4. An mindestens zwei, besser drei Tagen wiederholen. Abnahme nach TESTKONZEPT §4: ≥ 20 % relative Fehlerreduktion bzw. bei wenigen Fehlern absolute Zahlen, Gegenaufgaben nicht deutlich schlechter, Zustimmung der Person. Erst dann gilt ein Baustein als validiert (A07, A10).
 
 | Test-ID | Datum | Reihenfolge | Test | Note A | Note B | Änderung | Entscheidung |
