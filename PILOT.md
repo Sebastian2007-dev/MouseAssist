@@ -48,6 +48,21 @@ Status: **Werkzeug vorhanden, noch kein Lauf.** Erst nach der Baseline und einer
 |---|---|---|---|---:|---:|---|---|
 | – | – | – | – | – | – | – | noch kein Lauf |
 
+## 6b. Kompatibilität des Hintergrunddienstes (A06)
+Status: **Checkliste, noch nicht durchgeführt.** Mit aktiver Anpassung (Startseite zeigt „Individuelle Mausanpassung“), je Punkt ok/auffällig notieren. Notaus/Pause jederzeit Strg+Alt+Umschalt+M (Ton).
+- [ ] Explorer (nur Testordner mit Dummy-Dateien): Doppelklick öffnet, Einzelklick markiert, Ziehen verschiebt, Mehrfachauswahl mit Strg/Umschalt, Rechtsklick-Menü.
+- [ ] Browser: Links klicken, Text markieren (Ziehen, Doppelklick = Wort, Dreifachklick = Absatz), Tabs ziehen, Scrollen mit Rad.
+- [ ] Texteditor/Office: Markieren per Ziehen, Doppelklick auf Wort, Cursor setzen an kleinen Stellen.
+- [ ] Zeichnen (Paint o. Ä.): kurze Striche und Punkte (Klickstabilisierung verschluckt die ersten Pixel innerhalb des Radius – akzeptabel?), schnelle Kurven (Gegenaufgabe Richtung/Bremse).
+- [ ] Fenster verschieben/Größe ändern an Titelleiste und Rand.
+- [ ] Fenster mit Adminrechten im Vordergrund (z. B. Task-Manager): Zeiger bewegt sich weiter, nur ungeformt (UIPI-Durchreichen); danach wieder normal.
+- [ ] Spiel oder Programm mit Raw Input: bekannte Grenze, Anpassung wirkt dort nicht.
+- [ ] Mehrere Monitore, unterschiedliche Skalierung, Monitor links/oben vom Hauptmonitor (negative Koordinaten): Zeiger erreicht alle Ränder.
+- [ ] Hotkey während gedrückter Taste/Ziehen: keine hängende Taste, Ziehen endet normal.
+- [ ] Sperren (Win+L), Schlafmodus, Abmelden: danach Status auf der Startseite prüfen; Secure Desktop wird nicht unterstützt.
+- [ ] Neustart: Dienst startet per Autostart, Startseite zeigt „Aktiv“.
+- [ ] A/B-Vergleich abbrechen (Startseite während Block A): danach ist Stand B wieder aktiv. Absturz des Hubs in Block A lässt die Anpassung aus (sichere Richtung) – „Ursprüngliche wiederherstellen“ bzw. neu übernehmen.
+
 ## 7. Baseline
 | Test-ID | Datum | Bedingung | Einzelklick Fehler (n) | Doppelklick Fehler (n) | Getrennt Fehler (n) | Drag Fehler (n) | Explorer unbeabsichtigt (n) | Klickdrift P90 (px) | Doppelklick Down→Down Median (ms) | Auffälligkeiten |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---|
