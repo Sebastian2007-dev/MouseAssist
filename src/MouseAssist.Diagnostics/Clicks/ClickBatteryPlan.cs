@@ -1,3 +1,5 @@
+using MouseAssist.Diagnostics.Trials;
+
 namespace MouseAssist.Diagnostics.Clicks;
 
 /// <summary>Vorgabe für einen Versuch in Layout-Einheiten der Oberfläche (WPF: geräteunabhängige Pixel).</summary>
@@ -8,7 +10,7 @@ public sealed record ClickTrialSpec(
     bool IsPractice,
     double TargetSize,
     double Distance,
-    double AngleDegrees);
+    double AngleDegrees) : ITrialSpec;
 
 /// <summary>
 /// Umfang der Klickaufgaben. Standardwerte sind die vorgeschlagenen Startwerte aus TESTKONZEPT.md (Abschnitt 2),

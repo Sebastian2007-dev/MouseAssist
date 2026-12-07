@@ -7,6 +7,7 @@ namespace MouseAssist.Diagnostics.Clicks;
 /// Ein Tastendruck von Down bis Up mit Klickdrift (TESTKONZEPT.md, Abschnitt 3:
 /// maximale Distanz zur Down-Position bis Up, nicht nur Enddistanz).
 /// </summary>
+/// <param name="DragStartTime">Zeitpunkt, an dem die Bewegung erstmals die Drag-Schwelle überschritt.</param>
 public sealed record ButtonPress(
     MouseButton Button,
     MonotonicTimestamp DownTime,
@@ -14,9 +15,14 @@ public sealed record ButtonPress(
     MonotonicTimestamp? UpTime,
     ScreenPoint? UpPosition,
     double MaxDrift,
-    bool ExceededDragArea)
+    MonotonicTimestamp? DragStartTime)
 {
     public bool IsReleased => UpTime.HasValue;
+
+    public bool ExceededDragArea => DragStartTime.HasValue;
+
+    /// <summary>Startverzögerung: Down bis Überschreiten der Drag-Schwelle.</summary>
+    public TimeSpan? DragStartDelay => DragStartTime - DownTime;
 
     public TimeSpan? HoldDuration => UpTime - DownTime;
 }
@@ -49,13 +55,13 @@ public static class ButtonPressExtractor
                 case InputEventKind.Move:
                     foreach (var pressed in open.Values)
                     {
-                        pressed.Observe(e.Position, thresholds);
+                        pressed.Observe(e.Timestamp, e.Position, thresholds);
                     }
 
                     break;
 
                 case InputEventKind.ButtonUp when open.Remove(e.Button, out var released):
-                    released.Observe(e.Position, thresholds);
+                    released.Observe(e.Timestamp, e.Position, thresholds);
                     released.Release(e.Timestamp, e.Position);
                     break;
             }
@@ -67,14 +73,17 @@ public static class ButtonPressExtractor
     private sealed class PressBuilder(MouseButton button, MonotonicTimestamp downTime, ScreenPoint downPosition)
     {
         private double _maxDrift;
-        private bool _exceededDragArea;
+        private MonotonicTimestamp? _dragStartTime;
         private MonotonicTimestamp? _upTime;
         private ScreenPoint? _upPosition;
 
-        public void Observe(ScreenPoint position, GestureThresholds thresholds)
+        public void Observe(MonotonicTimestamp time, ScreenPoint position, GestureThresholds thresholds)
         {
             _maxDrift = Math.Max(_maxDrift, downPosition.DistanceTo(position));
-            _exceededDragArea |= thresholds.ExceedsDragArea(downPosition, position);
+            if (_dragStartTime is null && thresholds.ExceedsDragArea(downPosition, position))
+            {
+                _dragStartTime = time;
+            }
         }
 
         public void Release(MonotonicTimestamp time, ScreenPoint position)
@@ -83,6 +92,6 @@ public static class ButtonPressExtractor
             _upPosition = position;
         }
 
-        public ButtonPress ToPress() => new(button, downTime, downPosition, _upTime, _upPosition, _maxDrift, _exceededDragArea);
+        public ButtonPress ToPress() => new(button, downTime, downPosition, _upTime, _upPosition, _maxDrift, _dragStartTime);
     }
 }

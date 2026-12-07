@@ -1,23 +1,28 @@
 using MouseAssist.Core.Input;
+using MouseAssist.Core.Input.Synthetic;
 using MouseAssist.Diagnostics.Clicks;
+using MouseAssist.Diagnostics.Trials;
 using static MouseAssist.Tests.Diagnostics.Clicks.ClickTestData;
 
-namespace MouseAssist.Tests.Diagnostics.Clicks;
+namespace MouseAssist.Tests.Diagnostics.Trials;
 
-public class ClickBatterySessionTests
+/// <summary>Sitzungsablauf, geprüft am Beispiel der Klickaufgaben.</summary>
+public class TrialSessionTests
 {
     private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(600);
 
     private static ClickTrialSpec Spec(int index, ClickTaskKind kind, bool practice = false) => new(index, kind, practice, 48, 150, 0);
 
-    private static ClickBatterySession StartedSession(params ClickTrialSpec[] plan)
+    private static TrialSession<ClickTrialSpec, ScreenRect, ClickTrialEvaluation> StartedSession(params ClickTrialSpec[] plan)
     {
-        var session = new ClickBatterySession(plan, Thresholds, Settle);
+        var session = new TrialSession<ClickTrialSpec, ScreenRect, ClickTrialEvaluation>(plan, new ClickTrialProtocol(Thresholds, Settle));
         session.Start();
         return session;
     }
 
-    private static void Feed(ClickBatterySession session, IEnumerable<InputEvent> events)
+    private static void Feed<TSpec, TLayout, TEvaluation>(TrialSession<TSpec, TLayout, TEvaluation> session, IEnumerable<InputEvent> events)
+        where TSpec : class, ITrialSpec
+        where TEvaluation : class
     {
         foreach (var e in events)
         {
@@ -37,16 +42,15 @@ public class ClickBatterySessionTests
 
         var result = Assert.Single(session.Results);
         Assert.Equal(ClickTrialOutcome.Success, result.Evaluation!.Outcome);
+        Assert.Equal(Target, result.Layout);
         Assert.False(session.HasActiveTrial);
         Assert.Equal(ClickTaskKind.DoubleClick, session.CurrentSpec!.Kind);
     }
 
     [Fact]
-    public void Settle_time_is_at_least_double_click_time()
+    public void Click_protocol_settle_time_is_at_least_double_click_time()
     {
-        var session = new ClickBatterySession([], Thresholds, TimeSpan.FromMilliseconds(100));
-
-        Assert.Equal(Thresholds.DoubleClickTime, session.SettleTime);
+        Assert.Equal(Thresholds.DoubleClickTime, new ClickTrialProtocol(Thresholds, TimeSpan.FromMilliseconds(100)).SettleTime);
     }
 
     [Fact]
@@ -57,6 +61,7 @@ public class ClickBatterySessionTests
 
         session.BeginTrial(Target, Ms(1000));
 
+        Assert.Empty(session.CurrentEvents);
         Assert.False(session.Tick(Ms(5000)));
     }
 
@@ -68,8 +73,16 @@ public class ClickBatterySessionTests
         Feed(session, AtTarget().Click().Build());
         session.Tick(Ms(1000));
 
-        Assert.Equal(ClickSessionState.Finished, session.State);
+        Assert.Equal(TrialSessionState.Finished, session.State);
         Assert.Null(session.CurrentSpec);
+    }
+
+    [Fact]
+    public void Empty_plan_finishes_immediately()
+    {
+        var session = StartedSession();
+
+        Assert.Equal(TrialSessionState.Finished, session.State);
     }
 
     [Fact]
@@ -87,6 +100,14 @@ public class ClickBatterySessionTests
     }
 
     [Fact]
+    public void Skip_requires_active_trial()
+    {
+        var session = StartedSession(Spec(0, ClickTaskKind.SingleClick));
+
+        Assert.Throws<InvalidOperationException>(() => session.Skip(Ms(0)));
+    }
+
+    [Fact]
     public void Pause_discards_running_trial_and_resume_repeats_it()
     {
         var session = StartedSession(Spec(0, ClickTaskKind.DoubleClick));
@@ -96,10 +117,11 @@ public class ClickBatterySessionTests
         session.Pause();
         Assert.False(session.HasActiveTrial);
         Assert.Equal(0, session.CurrentIndex);
+        Assert.Throws<InvalidOperationException>(() => session.CurrentLayout);
 
         session.Resume();
         session.BeginTrial(Target, Ms(5000));
-        Feed(session, new MouseAssist.Core.Input.Synthetic.InputSequenceBuilder(Target.Center, Ms(5000)).DoubleClick(TimeSpan.FromMilliseconds(100)).Build());
+        Feed(session, new InputSequenceBuilder(Target.Center, Ms(5000)).DoubleClick(TimeSpan.FromMilliseconds(100)).Build());
         Assert.True(session.Tick(Ms(7000)));
         Assert.Equal(ClickTrialOutcome.Success, Assert.Single(session.Results).Evaluation!.Outcome);
     }
@@ -115,7 +137,7 @@ public class ClickBatterySessionTests
 
         session.Abort();
 
-        Assert.Equal(ClickSessionState.Aborted, session.State);
+        Assert.Equal(TrialSessionState.Aborted, session.State);
         Assert.Single(session.Results);
         Assert.Throws<InvalidOperationException>(() => session.BeginTrial(Target, Ms(2000)));
     }
@@ -149,6 +171,7 @@ public class ClickBatterySessionTests
         session.Skip(Ms(1000));
 
         var summary = Assert.Single(ClickBatterySummary.Create(session.Results));
+        Assert.Equal(ClickTaskKind.SingleClick, summary.Key);
         Assert.Equal(2, summary.ValidTrials);
         Assert.Equal(1, summary.Successes);
         Assert.Equal(1, summary.SkippedTrials);

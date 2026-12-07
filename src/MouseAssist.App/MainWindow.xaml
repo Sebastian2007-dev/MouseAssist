@@ -3,8 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:recording="clr-namespace:MouseAssist.App.Recording"
         xmlns:clicks="clr-namespace:MouseAssist.App.ClickTasks"
+        xmlns:drag="clr-namespace:MouseAssist.App.Drag"
+        xmlns:explorer="clr-namespace:MouseAssist.App.ExplorerTasks"
         Title="MouseAssist – Diagnose"
-        Height="780" Width="1150" MinHeight="520" MinWidth="760"
+        Height="860" Width="1150" MinHeight="600" MinWidth="760"
         FontSize="16">
     <Window.Resources>
         <Style TargetType="Button">
@@ -17,6 +19,12 @@
     <TabControl Margin="8">
         <TabItem Header="_Klickaufgaben">
             <clicks:ClickTasksView x:Name="ClickTasks" />
+        </TabItem>
+        <TabItem Header="_Ziehen">
+            <drag:DragTasksView x:Name="DragTasks" />
+        </TabItem>
+        <TabItem Header="E_xplorer-Simulation">
+            <explorer:ExplorerTasksView x:Name="ExplorerTasks" />
         </TabItem>
         <TabItem Header="_Ereignisrekorder">
             <recording:RecorderView x:Name="Recorder" />

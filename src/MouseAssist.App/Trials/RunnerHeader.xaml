@@ -1,0 +1,15 @@
+<UserControl x:Class="MouseAssist.App.Trials.RunnerHeader"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+            <Button Content="{Binding StartLabel}" Command="{Binding StartCommand}" />
+            <Button Content="{Binding PauseResumeLabel}" Command="{Binding PauseResumeCommand}" />
+            <Button Content="Ü_berspringen" Command="{Binding SkipCommand}" />
+            <Button Content="_Abbrechen" Command="{Binding AbortCommand}" />
+        </StackPanel>
+        <TextBlock Text="{Binding Instruction}" FontSize="22" FontWeight="SemiBold"
+                   TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.LiveSetting="Assertive" />
+        <TextBlock Text="{Binding ProgressText}" Foreground="#FF4A5868" Margin="0,0,0,12" />
+    </StackPanel>
+</UserControl>

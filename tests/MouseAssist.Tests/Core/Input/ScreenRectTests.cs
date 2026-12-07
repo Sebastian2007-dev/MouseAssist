@@ -37,3 +37,19 @@ public class ScreenRectTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new ScreenRect(0, 0, -1, 1));
     }
 }
+
+public class ScreenRectDistanceTests
+{
+    private static readonly ScreenRect Rect = new(10, 10, 10, 10); // Pixel 10..19
+
+    [Theory]
+    [InlineData(15, 15, 0)]
+    [InlineData(19, 19, 0)]
+    [InlineData(23, 15, 4)]  // 4 Pixel rechts vom letzten Pixel 19
+    [InlineData(10, 5, 5)]
+    [InlineData(22, 23, 5)]  // 3/4/5-Dreieck zur Ecke (19, 19)
+    public void DistanceTo_is_zero_inside_and_euclidean_outside(int x, int y, double expected)
+    {
+        Assert.Equal(expected, Rect.DistanceTo(new ScreenPoint(x, y)));
+    }
+}

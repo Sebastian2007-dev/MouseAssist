@@ -36,5 +36,13 @@ public readonly record struct ScreenRect
     public bool Contains(ScreenPoint point) =>
         point.X >= Left && point.X < Right && point.Y >= Top && point.Y < Bottom;
 
+    /// <summary>Kürzeste Distanz eines Punktes zum Rechteck in Pixeln; 0, wenn der Punkt darin liegt.</summary>
+    public double DistanceTo(ScreenPoint point)
+    {
+        double dx = Math.Max(0, Math.Max((long)Left - point.X, point.X - (Right - 1)));
+        double dy = Math.Max(0, Math.Max((long)Top - point.Y, point.Y - (Bottom - 1)));
+        return Width == 0 || Height == 0 ? double.NaN : Math.Sqrt((dx * dx) + (dy * dy));
+    }
+
     public override string ToString() => $"[{Left}, {Top}, {Width}×{Height}]";
 }

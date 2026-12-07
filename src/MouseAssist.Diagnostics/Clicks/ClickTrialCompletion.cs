@@ -1,5 +1,6 @@
 using MouseAssist.Core.Input;
 using MouseAssist.Core.Time;
+using MouseAssist.Diagnostics.Trials;
 
 namespace MouseAssist.Diagnostics.Clicks;
 
@@ -18,13 +19,6 @@ public static class ClickTrialCompletion
         GestureThresholds thresholds,
         TimeSpan settleTime)
     {
-        var presses = ButtonPressExtractor.Extract(events, thresholds);
-        if (presses.Count < kind.ExpectedPressCount() || presses.Any(p => !p.IsReleased))
-        {
-            return false;
-        }
-
-        var lastUp = presses.Max(p => p.UpTime!.Value);
-        return now - lastUp >= settleTime;
+        return PressCompletion.IsSettled(ButtonPressExtractor.Extract(events, thresholds), kind.ExpectedPressCount(), now, settleTime);
     }
 }
