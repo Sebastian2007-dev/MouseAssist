@@ -1,5 +1,4 @@
 using System.Globalization;
-using MouseAssist.App.Improvements;
 using MouseAssist.App.Infrastructure;
 using MouseAssist.App.Recording;
 using MouseAssist.App.Reporting;

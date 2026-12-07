@@ -236,10 +236,11 @@ public static class SettingsRecommender
             var speed = Math.Max(MouseSettings.MinPointerSpeed, current.PointerSpeed - 2);
             output.Add(Speed(current, speed, string.Format(C, "In {0:P0} der Zielversuche ging der Zeiger über das Ziel hinaus, nur in {1:P0} blieb er zu kurz. Etwas langsamer kann das Überschießen verringern.", over, under)));
         }
-        else if (under >= 0.4 && over < 0.15 && current.PointerSpeed < MouseSettings.MaxPointerSpeed)
+        else if (under >= 0.4 && under >= 2 * over && current.PointerSpeed < MouseSettings.MaxPointerSpeed)
         {
+            // Zu kurz überwiegt deutlich; Overshoot zählt jeden Moment vor dem Klick, auch Korrekturen, daher Verhältnis statt fester Grenze.
             var speed = Math.Min(MouseSettings.MaxPointerSpeed, current.PointerSpeed + 2);
-            output.Add(Speed(current, speed, string.Format(C, "In {0:P0} der Zielversuche endete die erste Bewegung vor dem Ziel, Überschießen war selten ({1:P0}). Etwas schneller kann Nachkorrekturen sparen.", under, over)));
+            output.Add(Speed(current, speed, string.Format(C, "In {0:P0} der Zielversuche endete die erste Bewegung vor dem Ziel, über das Ziel hinaus nur in {1:P0}. Etwas schneller kann Nachkorrekturen sparen; der Nachtest zeigt, ob dann das Überschießen zunimmt.", under, over)));
         }
 
         if (lateral >= 0.3)

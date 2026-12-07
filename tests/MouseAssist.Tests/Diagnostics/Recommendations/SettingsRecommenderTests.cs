@@ -89,6 +89,20 @@ public sealed class SettingsRecommenderTests
     }
 
     [Fact]
+    public void Dominant_undershoot_suggests_faster_pointer_even_with_some_overshoot()
+    {
+        // Ähnlich dem Pilot: 85 % zu kurz, 20 % über das Ziel (unter der Grenze für die Beschleunigung).
+        var rows = Many(17, TaskKeys.Aim, "Hit", (MetricKeys.PrimaryEndAlongPx, -40), (MetricKeys.Undershoot, 1))
+            .Concat(Many(3, TaskKeys.Aim, "Hit", (MetricKeys.PrimaryEndAlongPx, 0)))
+            .Select((r, i) => i % 5 == 0 ? r with { Metrics = new Dictionary<string, double>(r.Metrics) { [MetricKeys.Overshoot] = 1 } } : r);
+
+        var r = Assert.Single(SettingsRecommender.Recommend(rows, Defaults, 1).Recommendations);
+
+        Assert.Equal(MouseSettingKind.PointerSpeed, r.Kind);
+        Assert.Equal(12, r.Proposed.PointerSpeed);
+    }
+
+    [Fact]
     public void Apply_to_changes_only_the_recommended_values()
     {
         var rows = Doubles(20, 200).Concat(Separates(10, 380, "MergedIntoDoubleClick"));

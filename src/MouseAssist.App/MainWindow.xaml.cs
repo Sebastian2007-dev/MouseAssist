@@ -6,7 +6,6 @@ using MouseAssist.App.Aiming;
 using MouseAssist.App.ClickTasks;
 using MouseAssist.App.Drag;
 using MouseAssist.App.ExplorerTasks;
-using MouseAssist.App.Improvements;
 using MouseAssist.App.Recording;
 using MouseAssist.App.Reporting;
 using MouseAssist.App.Shell;

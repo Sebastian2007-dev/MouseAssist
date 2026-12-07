@@ -1,13 +1,12 @@
 using MouseAssist.Core.Settings;
-using MouseAssist.Storage.Settings;
 
-namespace MouseAssist.App.Improvements;
+namespace MouseAssist.Storage.Settings;
 
 /// <summary>
 /// Ändert native Mauseinstellungen nur mit vorheriger Sicherung des Originalzustands und stellt ihn vollständig wieder
 /// her (SOFTWAREPLAN F03, BACKLOG W01–W03). Fehlermeldungen statt Ausnahmen, damit die Oberfläche bedienbar bleibt.
 /// </summary>
-internal sealed class MouseSettingsService(IMouseSettingsAccess access, MouseSettingsBackupStore backup)
+public sealed class MouseSettingsService(IMouseSettingsAccess access, MouseSettingsBackupStore backup)
 {
     public event EventHandler? Changed;
 
