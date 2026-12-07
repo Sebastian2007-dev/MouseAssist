@@ -69,6 +69,9 @@ public static class MetricKeys
     /// <summary>Klickdrift: maximale Distanz zur Down-Position bis Up (TESTKONZEPT.md, Abschnitt 3).</summary>
     public const string MaxDriftPx = "maxDriftPx";
 
+    /// <summary>Längste Haltedauer Down → Up der ausgewerteten linken Drücke.</summary>
+    public const string MaxHoldMs = "maxHoldMs";
+
     public const string DownToDownMs = "downToDownMs";
     public const string UpToDownMs = "upToDownMs";
     public const string SecondClickOffsetPx = "secondClickOffsetPx";

@@ -83,7 +83,7 @@ Kurze Stabilisierung rund um den Tastendruck. Zeit und Distanz getrennt konfigur
 | Erste Bewegung zu kurz (85 %) | Zeigergeschwindigkeit +2 (nativ, Vorschlag) | Phase 1 |
 | Seitlich daneben (38 %), Overshoot (23 %) | Präzisionsbremse (A10), ggf. Drehausgleich je Richtung (A09) | Phase 2, Hintergrunddienst |
 | Umbenennen beginnen 80 % | Explorer-Schutz (F09, R04) | später |
-| Klickdrift (allgemein) | Klickstabilisierung (A03, Automat vorhanden) | Phase 2 |
+| Klickdrift (allgemein) | Klickstabilisierung (A03, live im Hintergrunddienst mit Nachtest; Pilot offen) | Phase 2 |
 Reihenfolge: erst native Werte nachtesten, dann Filter per Replay (A11) offline prüfen, erst danach live im Dienst.
 
 ### Doppelklick

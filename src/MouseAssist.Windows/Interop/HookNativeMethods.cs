@@ -8,6 +8,14 @@ internal static unsafe partial class HookNativeMethods
     internal const int WH_MOUSE_LL = 14;
     internal const int HC_ACTION = 0;
     internal const int WM_MOUSEMOVE = 0x0200;
+    internal const int WM_LBUTTONDOWN = 0x0201;
+    internal const int WM_LBUTTONUP = 0x0202;
+    internal const int WM_RBUTTONDOWN = 0x0204;
+    internal const int WM_RBUTTONUP = 0x0205;
+    internal const int WM_MBUTTONDOWN = 0x0207;
+    internal const int WM_MBUTTONUP = 0x0208;
+    internal const int WM_XBUTTONDOWN = 0x020B;
+    internal const int WM_XBUTTONUP = 0x020C;
     internal const int WM_HOTKEY = 0x0312;
     internal const int WM_QUIT = 0x0012;
     internal const uint LLMHF_INJECTED = 0x1;

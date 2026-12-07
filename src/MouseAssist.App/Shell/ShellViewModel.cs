@@ -272,6 +272,12 @@ internal sealed class ShellViewModel : ObservableObject
             parts.Add(string.Format(CultureInfo.CurrentCulture, "Präzisionsbremse unter {0:0} px/s", brake.SlowSpeed));
         }
 
+        if (profile.Click is { } click)
+        {
+            parts.Add(string.Format(CultureInfo.CurrentCulture, "Klicks ruhig halten ({0} px, {1} ms{2})", click.Radius, click.HoldMs,
+                click.ReleaseHoldMs > 0 ? string.Format(CultureInfo.CurrentCulture, ", nach dem Loslassen {0} ms", click.ReleaseHoldMs) : string.Empty));
+        }
+
         return string.Join(", ", parts);
     }
 
@@ -307,7 +313,7 @@ internal sealed class ShellViewModel : ObservableObject
     {
         var current = _mouseSettings.Read();
         var previousProfile = _agent.Profile;
-        var affectedKeys = selected.SelectMany(r => r.RecheckTests).Concat(selectedAssist.Count > 0 ? [TestGrades.Aim] : []).ToHashSet();
+        var affectedKeys = selected.SelectMany(r => r.RecheckTests).Concat(selectedAssist.SelectMany(a => a.RecheckTests)).ToHashSet();
         var affected = _tests.Where(t => affectedKeys.Contains(t.Key)).ToArray();
         var before = affected.ToDictionary(t => t, t => TestResults.Build(t.Key, t.Runner.CreateSessionReport(), t.Runner.Thresholds));
 

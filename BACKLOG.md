@@ -24,8 +24,8 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 ## Epic 2 – Assistenz-Engine
 - [x] A01 Zustandsautomat mit deterministischen Tests. (`Core.Gestures`: Klickstabilisierung nach Down und optional nach Up, `GestureReplay` bildet den Hook nach und wertet Aufzeichnungen mit Kandidatenwerten neu aus.)
 - [ ] A02 Windows-Hook-Adapter und getrennte Raw-Input-Diagnostik. (Hook fertig: `Windows.Assist.AssistHook`; Raw-Input-Diagnostik offen.)
-- [ ] A03 Klickstabilisierung mit Distanz-/Zeitgrenze.
-- [ ] A04 Drag-Freigabe und konsistente Ereignispaare.
+- [x] A03 Klickstabilisierung mit Distanz-/Zeitgrenze. (Live im Dienst über `Core.Assist.ClickStabilizer`; Vorschlag „Klicks ruhig halten“ aus Klickdrift/Haltedauer, Nachtest Klicken + Ziehen als Gegenaufgabe. Live geprüft: Wackeln beim Drücken 0 statt 2 px, freie Bewegung unverändert, keine hängende Taste.)
+- [x] A04 Drag-Freigabe und konsistente Ereignispaare. (Über Radius oder Haltezeit hinaus normales Ziehen, zurückgehaltene Strecke entfällt; Tasten werden nie verworfen, widersprüchliche Meldungen erreichen den Automaten nicht.)
 - [x] A05 Eigene synthetische Eingaben markieren; Rekursion verhindern. (dwExtraInfo-Marke, fremde Injektionen unverändert.)
 - [ ] A06 Tray-Pause, Notfall-Hotkey, fail-open und Kompatibilitätstests. (Hotkey Strg+Alt+Umschalt+M mit Ton, fail-open bei Ausnahme/Überlast und bei blockierter Injektion (UIPI, Fenster mit Adminrechten) vorhanden, letzteres ungeprüft; Tray bewusst weggelassen – Nutzer will keine UI; Kompatibilitätstests offen.)
 - [ ] A07 A/B-Pilot; Filter nur nach erfolgreicher Validierung freigeben.

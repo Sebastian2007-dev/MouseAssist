@@ -1,15 +1,18 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using MouseAssist.Core.Assist;
+using MouseAssist.Core.Gestures;
+using MouseAssist.Core.Input;
 using MouseAssist.Windows.Interop;
 using static MouseAssist.Windows.Interop.HookNativeMethods;
 
 namespace MouseAssist.Windows.Assist;
 
 /// <summary>
-/// Globaler Low-Level-Maus-Hook des Hintergrunddienstes. Physische Bewegungen werden verworfen und als absolute,
-/// markierte Bewegung zum geformten Ziel neu eingespeist (absolut, damit die Windows-Beschleunigung nicht doppelt
-/// wirkt). Tasten, Rad, fremde und eigene injizierte Ereignisse gehen unverändert durch. Fail-open: jede Ausnahme oder
+/// Globaler Low-Level-Maus-Hook des Hintergrunddienstes. Klickstabilisierung (A03): kleine Bewegungen kurz nach
+/// Down/Up werden verworfen. Sonst werden physische Bewegungen verworfen und als absolute, markierte Bewegung zum
+/// geformten Ziel neu eingespeist (absolut, damit die Windows-Beschleunigung nicht doppelt wirkt); ohne Formung gehen
+/// sie unverändert durch. Tasten, Rad, fremde und eigene injizierte Ereignisse gehen unverändert durch. Fail-open: jede Ausnahme oder
 /// wiederholt langsame Verarbeitung schaltet die Anpassung ab. Installieren und Ereignisse laufen auf dem Thread mit
 /// der Nachrichtenschleife.
 /// </summary>
@@ -36,7 +39,9 @@ public sealed unsafe class AssistHook : IDisposable
     private readonly HookProc _proc;
     private readonly bool _shapeForeignInjected;
     private nint _hook;
+    private readonly ClickStabilizer _clicks = new();
     private PointerShaper? _shaper;
+    private volatile bool _active;
     private volatile bool _paused;
     private volatile bool _failed;
     private int _pendingInjections;
@@ -61,13 +66,20 @@ public sealed unsafe class AssistHook : IDisposable
     /// <summary>Wie oft eigene Eingaben blockiert waren und kurz durchgereicht wurde (Diagnose).</summary>
     public int BlockedEpisodes { get; private set; }
 
-    public bool IsActive => Volatile.Read(ref _shaper) is not null && !_paused && !_failed;
+    public bool IsActive => _active && !_paused && !_failed;
+
+    /// <summary>Verworfene Bewegungen der Klickstabilisierung (Diagnose).</summary>
+    public long SuppressedMoves => _clicks.SuppressedMoves;
 
     /// <summary>Profil wechseln (beliebiger Thread). Inaktive oder ungültige Profile schalten die Anpassung aus.</summary>
     public void SetProfile(AssistProfile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
-        Volatile.Write(ref _shaper, profile.IsActive ? new PointerShaper(profile) : null);
+        var active = profile.IsActive;
+        var shapes = active && (!profile.Gain.IsNeutral || profile.Brake is not null);
+        Volatile.Write(ref _shaper, shapes ? new PointerShaper(profile) : null);
+        _clicks.Request(active && profile.Click is { } click ? click.ToOptions() : ClickStabilizationOptions.Off);
+        _active = active;
         _slowCalls = 0;
         FailureReason = null;
         _failed = false;
@@ -142,12 +154,30 @@ public sealed unsafe class AssistHook : IDisposable
 
             if (!_shapeForeignInjected)
             {
+                // Fremde Tastenereignisse zählen für den Tastenstatus, ihre Bewegungen bleiben unberührt.
+                TrackButton(message, info);
                 return false;
             }
         }
 
+        if (TrackButton(message, info) || message != WM_MOUSEMOVE)
+        {
+            return false;
+        }
+
+        if (!_active || _paused || _failed)
+        {
+            _clicks.Reset();
+            return false;
+        }
+
+        if (_clicks.ShouldSuppressMove(info->Pt.X, info->Pt.Y, info->Time))
+        {
+            return true;
+        }
+
         var shaper = Volatile.Read(ref _shaper);
-        if (message != WM_MOUSEMOVE || shaper is null || _paused || _failed || !GetCursorPos(out var cursor))
+        if (shaper is null || !GetCursorPos(out var cursor))
         {
             return false;
         }
@@ -183,6 +213,29 @@ public sealed unsafe class AssistHook : IDisposable
 
         var target = Clamp(origin.X + ox, origin.Y + oy);
         Inject(target);
+        return true;
+    }
+
+    /// <returns>true, wenn es ein Tastenereignis war (wird immer durchgereicht).</returns>
+    private bool TrackButton(nint message, MSLLHOOKSTRUCT* info)
+    {
+        var (button, down) = (int)message switch
+        {
+            WM_LBUTTONDOWN => (MouseButton.Left, true),
+            WM_LBUTTONUP => (MouseButton.Left, false),
+            WM_RBUTTONDOWN => (MouseButton.Right, true),
+            WM_RBUTTONUP => (MouseButton.Right, false),
+            WM_MBUTTONDOWN => (MouseButton.Middle, true),
+            WM_MBUTTONUP => (MouseButton.Middle, false),
+            WM_XBUTTONDOWN or WM_XBUTTONUP => ((info->MouseData >> 16) == 2 ? MouseButton.XButton2 : MouseButton.XButton1, (int)message == WM_XBUTTONDOWN),
+            _ => (MouseButton.None, false),
+        };
+        if (button == MouseButton.None)
+        {
+            return false;
+        }
+
+        _clicks.Button(button, down, info->Pt.X, info->Pt.Y, info->Time);
         return true;
     }
 

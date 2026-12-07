@@ -35,6 +35,8 @@ public static class TrialRows
             if (r.Evaluation is { } e)
             {
                 Add(metrics, MetricKeys.MaxDriftPx, e.MaxDrift);
+                Add(metrics, MetricKeys.MaxHoldMs, e.Presses.Where(p => p.Button == MouseButton.Left).Take(r.Spec.Kind.ExpectedPressCount())
+                    .Select(p => p.HoldDuration?.TotalMilliseconds).Max());
                 Add(metrics, MetricKeys.DownToDownMs, e.DownToDownInterval?.TotalMilliseconds);
                 Add(metrics, MetricKeys.UpToDownMs, e.UpToDownGap?.TotalMilliseconds);
                 Add(metrics, MetricKeys.SecondClickOffsetPx, e.SecondClickOffset);

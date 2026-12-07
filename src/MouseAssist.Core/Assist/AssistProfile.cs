@@ -1,3 +1,5 @@
+using MouseAssist.Core.Gestures;
+
 namespace MouseAssist.Core.Assist;
 
 /// <summary>
@@ -28,6 +30,21 @@ public sealed record PrecisionBrake(double SlowSpeed, double Factor)
 }
 
 /// <summary>
+/// Klickstabilisierung (A03): nach Down hält der Dienst den Zeiger bis <see cref="Radius"/> und längstens
+/// <see cref="HoldMs"/> fest, optional nach Up <see cref="ReleaseHoldMs"/> für einen zweiten Klick am selben Ort.
+/// </summary>
+/// <param name="Radius">Physische Pixel, 2–24.</param>
+/// <param name="HoldMs">50–600 ms.</param>
+/// <param name="ReleaseHoldMs">0 (aus) bis 500 ms.</param>
+public sealed record ClickHold(int Radius, int HoldMs, int ReleaseHoldMs = 0)
+{
+    public bool IsValid => Radius is >= 2 and <= 24 && HoldMs is >= 50 and <= 600 && ReleaseHoldMs is >= 0 and <= 500;
+
+    public ClickStabilizationOptions ToOptions() =>
+        new(Radius, TimeSpan.FromMilliseconds(HoldMs), TimeSpan.FromMilliseconds(ReleaseHoldMs));
+}
+
+/// <summary>
 /// Vom Nutzer im Test-Hub bestätigte Anpassung für den Hintergrunddienst. Ohne <see cref="Enabled"/> oder mit
 /// ungültigen Werten filtert der Dienst nichts.
 /// </summary>
@@ -43,10 +60,12 @@ public sealed record AssistProfile
 
     public PrecisionBrake? Brake { get; init; }
 
+    public ClickHold? Click { get; init; }
+
     public static AssistProfile Off { get; } = new();
 
-    public bool IsValid => Version == CurrentVersion && Gain.IsValid && (Brake is null || Brake.IsValid);
+    public bool IsValid => Version == CurrentVersion && Gain.IsValid && (Brake is null || Brake.IsValid) && (Click is null || Click.IsValid);
 
     /// <summary>Es gibt etwas zu tun: eingeschaltet, gültig und nicht neutral.</summary>
-    public bool IsActive => Enabled && IsValid && (!Gain.IsNeutral || Brake is not null);
+    public bool IsActive => Enabled && IsValid && (!Gain.IsNeutral || Brake is not null || Click is not null);
 }
