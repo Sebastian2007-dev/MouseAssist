@@ -19,6 +19,7 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 - [ ] W03 Vorschau, Bestätigung und vollständige Rücknahme prüfen. (Umgesetzt: Bestätigung, Nachtest, Vergleich, Zurücksetzen; Prüfung am echten System offen.)
 - [x] W04 Vorläufige Noten 1–6 je Test und gesamt.
 - [x] W05 Getrennte Klicks mit eigenem Ziel (Blatt „1 2“) statt Doppelklick-Ordner.
+- [x] W06 Dateien-Test: Zieldatei und Zielordner deutlich markiert (geprüft wird Bedienung, nicht Suchen; Sehbeeinträchtigung).
 
 ## Epic 2 – Assistenz-Engine
 - [ ] A01 Zustandsautomat mit deterministischen Tests.

@@ -75,7 +75,10 @@ internal sealed class ExplorerTasksViewModel(TimeProvider timeProvider, Func<Ges
         for (var i = 0; i < spec.Items.Count; i++)
         {
             var top = WindowTop + TitleHeight + (i * RowHeight);
-            var row = new ExplorerRowViewModel(spec.Items[i], WindowLeft, top, RowWidth, RowHeight);
+            var item = spec.Items[i];
+            var isDestination = item.Id == spec.DestinationId;
+            var role = isDestination ? "Hierhin" : item.Id == spec.TargetId ? (item.IsFolder ? "Dieser Ordner" : "Diese Datei") : string.Empty;
+            var row = new ExplorerRowViewModel(item, WindowLeft, top, RowWidth, RowHeight, role) { IsDestination = isDestination };
             Rows.Add(row);
             bounds.Add((row.Id, surface.ToScreen(row.Left, row.Top, row.Width, row.Height)));
         }

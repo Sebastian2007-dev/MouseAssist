@@ -4,7 +4,8 @@ using MouseAssist.Diagnostics.Explorer;
 namespace MouseAssist.App.ExplorerTasks;
 
 /// <summary>Eine Zeile der simulierten Explorer-Liste (Dummy-Eintrag, keine echte Datei).</summary>
-internal sealed class ExplorerRowViewModel(ExplorerItem item, double left, double top, double width, double height) : ObservableObject
+/// <param name="role">Hervorhebung: Getestet wird die Bedienung, nicht das Suchen – Ziel und Zielordner sind markiert.</param>
+internal sealed class ExplorerRowViewModel(ExplorerItem item, double left, double top, double width, double height, string role = "") : ObservableObject
 {
     private bool _isSelected;
     private bool _isRenaming;
@@ -16,6 +17,13 @@ internal sealed class ExplorerRowViewModel(ExplorerItem item, double left, doubl
     public string Name => item.Name;
 
     public bool IsFolder => item.IsFolder;
+
+    /// <summary>Text der Markierung, z. B. „Diese Datei“ oder „Hierhin“; leer ohne Markierung.</summary>
+    public string Role => role;
+
+    public bool IsTarget => role.Length > 0 && !IsDestination;
+
+    public bool IsDestination { get; init; }
 
     public double Left => left;
 

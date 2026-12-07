@@ -27,9 +27,9 @@
                     <!-- Blatt mit „1“ und „2“ (getrennte Klicks): bewusst andere Form und Farbe als der Doppelklick-Ordner -->
                     <Viewbox Visibility="{Binding IsSeparateTarget, Converter={StaticResource BoolToVisibility}}">
                         <Canvas Width="64" Height="64">
-                            <Path Fill="{DynamicResource Task.File}" Stroke="{DynamicResource Task.FileBorder}" StrokeThickness="2"
+                            <Path Fill="{DynamicResource Task.Sheet}" Stroke="{DynamicResource Task.SheetBorder}" StrokeThickness="3"
                                   Data="M12,4 L40,4 L54,18 L54,58 Q54,60 52,60 L12,60 Q10,60 10,58 L10,6 Q10,4 12,4 Z" />
-                            <Path Fill="{DynamicResource Task.FileBorder}" Opacity="0.35" Data="M40,4 L40,18 L54,18 Z" />
+                            <Path Fill="{DynamicResource Task.SheetBorder}" Opacity="0.5" Data="M40,4 L40,18 L54,18 Z" />
                             <Ellipse Canvas.Left="14" Canvas.Top="30" Width="16" Height="16" Fill="{DynamicResource Task.Target}" />
                             <Ellipse Canvas.Left="34" Canvas.Top="30" Width="16" Height="16" Fill="{DynamicResource Task.Target}" />
                             <TextBlock Canvas.Left="14" Canvas.Top="30" Width="16" Text="1" FontSize="12" FontWeight="Bold" TextAlignment="Center" Foreground="{DynamicResource App.OnAccent}" />

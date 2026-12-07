@@ -31,4 +31,6 @@
     <SolidColorBrush x:Key="Task.DropTargetBorder" Color="#FFD49A12" />
     <SolidColorBrush x:Key="Task.File" Color="#FFFFFFFF" />
     <SolidColorBrush x:Key="Task.FileBorder" Color="#FF8A96A6" />
+    <SolidColorBrush x:Key="Task.Sheet" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="Task.SheetBorder" Color="#FF22A05A" />
 </ResourceDictionary>
