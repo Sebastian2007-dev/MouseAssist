@@ -1,5 +1,6 @@
 using MouseAssist.App.Trials;
 using MouseAssist.Core.Input;
+using MouseAssist.Core.Time;
 using MouseAssist.Diagnostics.Clicks;
 using MouseAssist.Diagnostics.Reporting;
 using MouseAssist.Diagnostics.Trials;
@@ -15,6 +16,7 @@ internal sealed class ClickTasksViewModel(TimeProvider timeProvider, GestureThre
     private double _targetTop;
     private double _targetSize;
     private bool _isFolderTarget;
+    private bool _isTargetDone;
 
     public bool IsTargetVisible { get => _isTargetVisible; private set => SetProperty(ref _isTargetVisible, value); }
 
@@ -38,6 +40,9 @@ internal sealed class ClickTasksViewModel(TimeProvider timeProvider, GestureThre
 
     public bool IsCircleTarget => !_isFolderTarget;
 
+    /// <summary>Erwartete Klicks sind erfolgt; der Versuch wartet nur noch kurz auf mögliche weitere Klicks.</summary>
+    public bool IsTargetDone { get => _isTargetDone; private set => SetProperty(ref _isTargetDone, value); }
+
     protected override string TaskGroup => "clicks";
 
     protected override IReadOnlyList<TrialResultRow> ToRows(IReadOnlyList<TrialRecord<ClickTrialSpec, ScreenRect, ClickTrialEvaluation>> results) =>
@@ -53,11 +58,27 @@ internal sealed class ClickTasksViewModel(TimeProvider timeProvider, GestureThre
         TargetLeft = PlaceCentered(surface.SurfaceWidth, spec.Distance * Math.Cos(angle), spec.TargetSize);
         TargetTop = PlaceCentered(surface.SurfaceHeight, spec.Distance * Math.Sin(angle), spec.TargetSize);
         IsFolderTarget = spec.Kind != ClickTaskKind.SingleClick;
+        IsTargetDone = false;
         IsTargetVisible = true;
         return surface.ToScreen(TargetLeft, TargetTop, TargetSize, TargetSize);
     }
 
     protected override void HideTrial() => IsTargetVisible = false;
+
+    protected override void UpdateLiveView(ClickTrialSpec spec, ScreenRect layout, IReadOnlyList<InputEvent> events, MonotonicTimestamp now)
+    {
+        if (IsTargetDone || events.Count == 0 || events[^1].PressedButtons != PressedButtons.None)
+        {
+            return;
+        }
+
+        var released = events.Count(e => e.Kind == InputEventKind.ButtonUp);
+        if (released >= spec.Kind.ExpectedPressCount())
+        {
+            IsTargetDone = true;
+            Feedback = "✓ Erfasst – das nächste Ziel kommt gleich.";
+        }
+    }
 
     protected override string InstructionFor(ClickTrialSpec spec) => ClickTaskTexts.Instruction(spec.Kind);
 

@@ -354,6 +354,7 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
             return;
         }
 
+        Feedback = string.Empty;
         var layout = PresentTrial(spec, Surface);
         Session.BeginTrial(layout, Now());
         RefreshCommands();

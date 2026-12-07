@@ -80,6 +80,11 @@ internal sealed class DragTasksViewModel(TimeProvider timeProvider, GestureThres
         }
 
         var press = ButtonPressExtractor.Extract(events, Thresholds).FirstOrDefault(p => p.Button == MouseButton.Left);
+        if (press is { IsReleased: true } && events[^1].PressedButtons == PressedButtons.None)
+        {
+            Feedback = "✓ Erfasst – die nächste Aufgabe kommt gleich.";
+        }
+
         if (press is not { ExceededDragArea: true } || !layout.DragObject.Contains(press.DownPosition))
         {
             return;

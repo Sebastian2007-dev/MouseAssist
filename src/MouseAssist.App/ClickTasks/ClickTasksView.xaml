@@ -12,6 +12,15 @@
                 <Grid Canvas.Left="{Binding TargetLeft}" Canvas.Top="{Binding TargetTop}"
                       Width="{Binding TargetSize}" Height="{Binding TargetSize}"
                       Visibility="{Binding IsTargetVisible, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsTargetDone}" Value="True">
+                                    <Setter Property="Opacity" Value="0.35" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
                     <!-- Kreisziel (Einzelklick) -->
                     <Ellipse Fill="{DynamicResource Task.Target}" Stroke="{DynamicResource Task.TargetRing}" StrokeThickness="3"
                              Visibility="{Binding IsCircleTarget, Converter={StaticResource BoolToVisibility}}" />
@@ -24,6 +33,27 @@
                         </Canvas>
                     </Viewbox>
                 </Grid>
+                <!-- Haken über dem erledigten Ziel (nicht abgeblendet) -->
+                <Border Canvas.Left="{Binding TargetLeft}" Canvas.Top="{Binding TargetTop}"
+                        Width="{Binding TargetSize}" Height="{Binding TargetSize}" IsHitTestVisible="False">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsTargetDone}" Value="True" />
+                                        <Condition Binding="{Binding IsTargetVisible}" Value="True" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Viewbox MaxWidth="40" MaxHeight="40">
+                        <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontWeight="Bold" Foreground="{DynamicResource App.Good}" />
+                    </Viewbox>
+                </Border>
             </Canvas>
         </Border>
     </DockPanel>
