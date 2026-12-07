@@ -27,6 +27,12 @@ public sealed unsafe class AssistHook : IDisposable
     public const int MaxSlowCalls = 10;
 
     /// <summary>
+    /// Nur so viele langsame Aufrufe innerhalb dieses Fensters schalten ab (anhaltende Überlast); vereinzelte Ausreißer
+    /// über Stunden (Start, kurze Last) nicht.
+    /// </summary>
+    public static readonly TimeSpan SlowWindow = TimeSpan.FromSeconds(10);
+
+    /// <summary>
     /// So viele eigene Bewegungen ohne Rückmeldung gelten als blockiert (UIPI: Fenster mit höheren Rechten im
     /// Vordergrund). Dann wird <see cref="BlockedBypassMs"/> lang unverändert durchgereicht, damit der Zeiger nie hängt.
     /// </summary>
@@ -47,6 +53,7 @@ public sealed unsafe class AssistHook : IDisposable
     private int _pendingInjections;
     private POINT _pendingTarget;
     private int _slowCalls;
+    private long _slowWindowStart;
     private uint? _bypassUntil;
 
     /// <param name="shapeForeignInjected">Nur für automatische Prüfungen: auch fremde injizierte Bewegungen formen.</param>
@@ -115,10 +122,11 @@ public sealed unsafe class AssistHook : IDisposable
             return CallNextHookEx(_hook, nCode, wParam, lParam);
         }
 
+        bool swallow;
         var start = Stopwatch.GetTimestamp();
         try
         {
-            return Handle(wParam, (MSLLHOOKSTRUCT*)lParam) ? 1 : CallNextHookEx(_hook, nCode, wParam, lParam);
+            swallow = Handle(wParam, (MSLLHOOKSTRUCT*)lParam);
         }
         catch (Exception ex)
         {
@@ -127,13 +135,30 @@ public sealed unsafe class AssistHook : IDisposable
             FailureReason = ex.GetType().Name;
             return CallNextHookEx(_hook, nCode, wParam, lParam);
         }
-        finally
+
+        // Gemessen wird nur die eigene Entscheidung, nicht nachfolgende fremde Hooks.
+        CountIfSlow(start);
+        return swallow ? 1 : CallNextHookEx(_hook, nCode, wParam, lParam);
+    }
+
+    private void CountIfSlow(long start)
+    {
+        var now = Stopwatch.GetTimestamp();
+        if (Stopwatch.GetElapsedTime(start, now) <= SlowCall)
         {
-            if (Stopwatch.GetElapsedTime(start) > SlowCall && ++_slowCalls >= MaxSlowCalls && !_failed)
-            {
-                _failed = true;
-                FailureReason = "zu langsame Verarbeitung";
-            }
+            return;
+        }
+
+        if (_slowCalls == 0 || Stopwatch.GetElapsedTime(_slowWindowStart, now) > SlowWindow)
+        {
+            _slowWindowStart = now;
+            _slowCalls = 0;
+        }
+
+        if (++_slowCalls >= MaxSlowCalls && !_failed)
+        {
+            _failed = true;
+            FailureReason = "zu langsame Verarbeitung";
         }
     }
 

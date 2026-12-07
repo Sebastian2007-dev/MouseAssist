@@ -21,6 +21,8 @@
                 <TextBlock Text="MouseAssist" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource Button.Icon}" Content="&#xE939;" Command="{Binding FeedbackCommand}"
+                        ToolTip="Rückmeldung, Fehler melden oder Ergebnisse teilen" AutomationProperties.Name="Rückmeldung senden" />
                 <Button Style="{StaticResource Button.Icon}" Content="&#xE80F;" Command="{Binding HomeCommand}"
                         ToolTip="Startseite" AutomationProperties.Name="Startseite" />
                 <Button Style="{StaticResource Button.Icon}" Content="{Binding ThemeIcon}" Command="{Binding ToggleThemeCommand}"

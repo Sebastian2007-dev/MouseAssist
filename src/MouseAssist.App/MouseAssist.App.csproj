@@ -9,6 +9,11 @@
     <ProjectReference Include="..\MouseAssist.Agent\MouseAssist.Agent.csproj" />
   </ItemGroup>
 
+  <!-- Empfänger für Rückmeldungen (V01): nur im Installer-Build, verschleiert; nie im Quellcode. -->
+  <ItemGroup Condition="'$(SupportToken)' != ''">
+    <AssemblyMetadata Include="SupportToken" Value="$(SupportToken)" />
+  </ItemGroup>
+
   <ItemGroup>
     <Resource Include="..\Assets\MouseAssist.png" Link="Assets\MouseAssist.png" />
   </ItemGroup>

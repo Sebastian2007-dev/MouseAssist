@@ -9,10 +9,11 @@ Status: **Vorbereitet, noch nicht durchgeführt.** Ergebnisse nach jedem Lauf un
 - Alle Aufgaben in der Testoberfläche; die Explorer-Simulation nutzt nur feste Dummy-Einträge, keine echten Dateien.
 
 ## 2. Einwilligung (vorlesen oder zeigen)
-„Wir testen, wie gut verschiedene Mausaufgaben gelingen, um später passende Einstellungen vorzuschlagen. Es geht um die Software, nicht um Sie. Sie können jederzeit pausieren oder aufhören, ohne Begründung. Gespeichert werden nur Mausbewegungen und Klicks innerhalb der Testfläche, Ihre freiwilligen Angaben und eine Test-ID, ohne Ihren Namen. Die Daten bleiben auf diesem Rechner und können auf Wunsch gelöscht werden.“ Zustimmung mündlich einholen und im Bericht vermerken.
+„Wir testen, wie gut verschiedene Mausaufgaben gelingen, um später passende Einstellungen vorzuschlagen. Es geht um die Software, nicht um Sie. Sie können jederzeit pausieren oder aufhören, ohne Begründung. Gespeichert werden nur Mausbewegungen und Klicks innerhalb der Testfläche, Ihre freiwilligen Angaben und eine Test-ID, ohne Ihren Namen. Die Daten bleiben auf diesem Rechner und können auf Wunsch gelöscht werden. Nur wenn Sie es selbst möchten, können Sie sie per E-Mail an den Entwickler schicken; Sie sehen vorher, was die Datei enthält.“ Zustimmung mündlich einholen und im Bericht vermerken.
 
 ## 3. Vorbereitung
 - [ ] Gewohnte Maus und Unterlage, gewohnter Arbeitsplatz.
+- [ ] Auf einem fremden Rechner: `MouseAssist-<Version>.msi` installieren (pro Benutzer, keine Adminrechte; Hinweis „Unbekannter Herausgeber“ über „Weitere Informationen“ → „Trotzdem ausführen“). Deinstallieren über Windows-Einstellungen → Apps stellt die Windows-Mauswerte wieder her.
 - [ ] Windows-Zeigeroptionen nicht ändern; die App liest Doppelklickzeit, Drag-Schwelle, Zeigergeschwindigkeit, Beschleunigung, Monitore und Skalierung automatisch mit.
 - [ ] App im Vollbild bzw. maximiert auf dem Hauptmonitor; Benachrichtigungen aus.
 - [ ] Mausmodell, Bildschirm und Skalierung unter „Erweitert“ → „Auswertung und Export“ notieren (Test-ID, Bedingung „A“).
@@ -36,6 +37,7 @@ Geschätzte Dauer 25–40 Minuten inkl. Pausen (Annahme, nach dem ersten Lauf ko
 - Den exportierten Baseline-Bericht (`…-baseline.md`) prüfen und die Freitextfelder ausfüllen (unerwartete Probleme, Feedback, Entscheidung).
 - Neue oder bestätigte Probleme in [PROBLEMKATALOG.md](PROBLEMKATALOG.md) ergänzen: neue Zeile mit nächster freier ID, Status „H, Pilot P0x beobachtet“; bestehende Einträge nur um die Pilotbeobachtung ergänzen, Evidenzstatus E/H nicht durch einen Einzelpilot ändern.
 - Kurzfassung unten eintragen; Rohdaten und Exporte nicht ins Repository einchecken.
+- Testen Teilnehmende zu Hause: Ergebnisse kommen nur, wenn sie selbst „Ergebnisse teilen“ (Gesamtergebnis, Profil oder Sprechblase oben rechts) wählen und die Mail absenden; Absturzberichte ebenso.
 
 ## 6a. A/B-Pilot (A07)
 Status: **Werkzeug vorhanden, noch kein Lauf.** Erst nach der Baseline und einer bestätigten Anpassung (Verbesserungen → Nachtest → „Behalten“).

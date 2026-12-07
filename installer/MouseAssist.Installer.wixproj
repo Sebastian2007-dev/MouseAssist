@@ -1,0 +1,12 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!-- MSI pro Benutzer (V01). Nicht Teil der Solution: wird von build.ps1 nach dem Veröffentlichen gebaut. -->
+  <PropertyGroup>
+    <OutputName>MouseAssist-$(ProductVersion)</OutputName>
+    <DefineConstants>ProductVersion=$(ProductVersion);AppDir=$(AppDir);AssetsDir=$(MSBuildThisFileDirectory)..\src\Assets</DefineConstants>
+    <!-- ICE-Prüfungen sind für Installationen pro Benutzer unter %LOCALAPPDATA% nicht passend (ICE38/64/91). -->
+    <SuppressValidation>true</SuppressValidation>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>

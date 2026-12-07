@@ -92,7 +92,8 @@ public partial class MainWindow : Window
                 Storage.Profiles.UserProfileStore.ForCurrentUser(),
                 () => new Storage.Profiles.DeviceContext(MouseAssist.Windows.RawInput.PointingDevices.Hashes(), NativeMouseSettings.PixelsPerUnit),
                 time),
-            ChooseExportFolder);
+            ChooseExportFolder,
+            new Support.SupportService(Storage.Support.CrashLog.ForCurrentUser(), () => ReadEnvironment(SystemGestureThresholds.Read()).ToString(), time));
 
         SourceInitialized += (_, _) => ApplyFrame();
         theme.Changed += (_, _) => ApplyFrame();

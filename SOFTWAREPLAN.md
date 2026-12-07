@@ -8,7 +8,7 @@ Eine lokal arbeitende Windows-Anwendung soll Menschen mit Schwierigkeiten bei de
 ## 2. Ziele und Nichtziele
 - Weniger unbeabsichtigte Aktionen bei gleichbleibender Kontrolle über absichtliche Aktionen.
 - Verständliche Kalibrierung ohne technische Vorkenntnisse; alle Einstellungen rückgängig machbar.
-- Lokale Verarbeitung, keine Cloud, kein Konto, keine KI-Abhängigkeit.
+- Lokale Verarbeitung, keine Cloud, kein Konto, keine KI-Abhängigkeit. Einzige Ausnahme (V01, Nutzerwunsch): freiwillige Rückmeldung an den Entwickler als ZIP, vorher einsehbar, versendet nur vom Nutzer über sein Mailprogramm; nie automatisch.
 - MVP: Maus, Windows 11, normale Desktop-Anwendungen. Touch, Tastaturassistenz, Spiele, Secure Desktop und medizinische Klassifikation sind zunächst ausgeschlossen.
 
 ## 3. Anforderungen

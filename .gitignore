@@ -427,3 +427,7 @@ FodyWeavers.xsd
 
 # Pilotdaten (Exporte, Rohereignisse) nie einchecken
 pilot-daten/
+
+# Installer: Ausgabe und lokal hinterlegte Empfängeradresse (nie einchecken)
+installer/out/
+installer/support-address.txt

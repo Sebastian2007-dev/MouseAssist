@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MouseAssist-Installer (V01): pro Benutzer nach %LOCALAPPDATA%\Programs\MouseAssist, keine Adminrechte.
+  Startmenü-Eintrag; nach der Installation startet die App. Beim Deinstallieren ruft der Installer
+  „MouseAssist.App.exe ‑‑uninstall“ auf: Anpassung und Autostart aus, Dienst beenden, Windows-Originalwerte zurück.
+  Messungen und Verlauf unter %LOCALAPPDATA%\MouseAssist bleiben (löschen über „Alles zurücksetzen“).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="MouseAssist" Manufacturer="MouseAssist" Version="$(var.ProductVersion)"
+           UpgradeCode="454d8f9d-24e1-44f1-83d5-2da81f36fbd2" Scope="perUser" Language="1031" Codepage="1252" Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="Eine neuere Version von MouseAssist ist bereits installiert." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.AssetsDir)\MouseAssist.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="MouseAssist" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Id="AppExe">
+        <File Id="AppExe" Source="$(var.AppDir)\MouseAssist.App.exe" KeyPath="yes" />
+        <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+      </Component>
+      <Files Include="$(var.AppDir)\**">
+        <Exclude Files="$(var.AppDir)\MouseAssist.App.exe" />
+      </Files>
+    </ComponentGroup>
+
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="049e14e5-badc-422d-9d93-66e933a5794c">
+      <Shortcut Id="StartShortcut" Name="MouseAssist" Description="Maus-Bedienung testen und anpassen"
+                Target="[INSTALLFOLDER]MouseAssist.App.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+      <RegistryValue Root="HKCU" Key="Software\MouseAssist\Installer" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Feature Id="Main" Title="MouseAssist">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <!-- Aufräumen nur bei echter Deinstallation, nicht beim Update. Fehler blockieren die Deinstallation nicht. -->
+    <CustomAction Id="CleanupBeforeUninstall" FileRef="AppExe" ExeCommand="--uninstall" Execute="immediate" Return="ignore" />
+    <CustomAction Id="LaunchAfterInstall" FileRef="AppExe" ExeCommand="" Execute="immediate" Return="asyncNoWait" />
+    <InstallExecuteSequence>
+      <Custom Action="CleanupBeforeUninstall" Before="RemoveFiles" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="LaunchAfterInstall" After="InstallFinalize" Condition="NOT REMOVE AND UILevel &gt;= 3" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

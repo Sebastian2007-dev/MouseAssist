@@ -68,8 +68,11 @@ internal sealed class TestResultPage(TestDefinition test, TestResult result, str
 
 internal sealed record SummaryEntry(TestDefinition Test, TestResult Result);
 
-internal sealed class SummaryPage(IReadOnlyList<SummaryEntry> entries, ReportViewModel report, ICommand home, ICommand advanced, ICommand improve) : PageViewModel
+internal sealed class SummaryPage(IReadOnlyList<SummaryEntry> entries, ReportViewModel report, ICommand home, ICommand advanced, ICommand improve, ICommand share) : PageViewModel
 {
+    /// <summary>Freiwillig: Ergebnisse an den Entwickler senden (V01).</summary>
+    public ICommand ShareCommand => share;
+
     public IReadOnlyList<SummaryEntry> Entries => entries;
 
     public string OverallGradeText => TestGrades.Overall(entries.Select(e => e.Result.Grade)) is { } g ? TestResult.FormatGrade(g) : "–";
@@ -102,8 +105,18 @@ internal sealed class HomePage(
     Profiles.DeviceNotice? deviceNotice,
     ICommand retest,
     ICommand adoptDevice,
-    ICommand profile) : PageViewModel
+    ICommand profile,
+    bool hasCrash,
+    ICommand sendCrash,
+    ICommand dismissCrash) : PageViewModel
 {
+    /// <summary>Beim letzten Mal abgestürzt, Bericht noch nicht gezeigt (V01).</summary>
+    public bool HasCrash => hasCrash;
+
+    public ICommand SendCrashCommand => sendCrash;
+
+    public ICommand DismissCrashCommand => dismissCrash;
+
     /// <summary>Anderes Gerät oder andere Skalierung als bei der letzten Messung (P04).</summary>
     public Profiles.DeviceNotice? DeviceNotice => deviceNotice;
 
@@ -356,8 +369,11 @@ internal sealed class ProfilePage(
     IReadOnlyList<HistoryLine> history,
     ICommand exportReport,
     Action reset,
-    ICommand back) : PageViewModel
+    ICommand back,
+    ICommand share) : PageViewModel
 {
+    public ICommand ShareCommand => share;
+
     private bool _confirming;
     private string _status = string.Empty;
 
@@ -390,4 +406,162 @@ internal sealed class ProfilePage(
     public ICommand CancelResetCommand => new RelayCommand(() => IsConfirming = false);
 
     public ICommand ConfirmResetCommand => new RelayCommand(reset);
+}
+
+/// <summary>
+/// Rückmeldung an den Entwickler (V01): Art, Nachricht, was beigelegt wird; erst Paket erstellen und ansehen, dann den
+/// Versand im Mailprogramm oder Webmail vorbereiten. Ohne hinterlegten Empfänger (Entwickler-Build) nur die Datei.
+/// </summary>
+internal sealed class FeedbackPage : PageViewModel
+{
+    private readonly Support.SupportService _support;
+    private Support.FeedbackKind _kind;
+    private string _message = string.Empty;
+    private bool _includeData;
+    private bool _includeCrashes;
+    private Support.SupportBundle? _bundle;
+    private string _status = string.Empty;
+    private bool _busy;
+
+    public FeedbackPage(Support.SupportService support, Support.FeedbackKind kind, ICommand back)
+    {
+        _support = support;
+        _kind = kind;
+        _includeData = kind != Support.FeedbackKind.Idea;
+        _includeCrashes = support.HasCrashReports && kind is Support.FeedbackKind.Bug or Support.FeedbackKind.Crash;
+        BackCommand = back;
+        CreateCommand = new RelayCommand(Create);
+        MailAppCommand = new RelayCommand(MailApp, () => !_busy);
+        GmailCommand = new RelayCommand(() => Report(Support.SupportService.OpenGmail(_bundle!), "Gmail"));
+        OutlookCommand = new RelayCommand(() => Report(Support.SupportService.OpenOutlook(_bundle!), "Outlook"));
+        MailtoCommand = new RelayCommand(() => Report(Support.SupportService.OpenMailto(_bundle!), "Mailprogramm"));
+        ShowFileCommand = new RelayCommand(() => Support.SupportService.ShowInExplorer(_bundle!.Path));
+        EditCommand = new RelayCommand(() => Bundle = null);
+    }
+
+    public ICommand BackCommand { get; }
+
+    public ICommand CreateCommand { get; }
+
+    public RelayCommand MailAppCommand { get; }
+
+    public ICommand GmailCommand { get; }
+
+    public ICommand OutlookCommand { get; }
+
+    public ICommand MailtoCommand { get; }
+
+    public ICommand ShowFileCommand { get; }
+
+    public ICommand EditCommand { get; }
+
+    public bool IsBug { get => _kind == Support.FeedbackKind.Bug; set => SetKind(value, Support.FeedbackKind.Bug); }
+
+    public bool IsIdea { get => _kind == Support.FeedbackKind.Idea; set => SetKind(value, Support.FeedbackKind.Idea); }
+
+    public bool IsResults { get => _kind == Support.FeedbackKind.Results; set => SetKind(value, Support.FeedbackKind.Results); }
+
+    public bool IsCrash { get => _kind == Support.FeedbackKind.Crash; set => SetKind(value, Support.FeedbackKind.Crash); }
+
+    public string Message { get => _message; set => SetProperty(ref _message, value); }
+
+    public bool IncludeData { get => _includeData; set => SetProperty(ref _includeData, value); }
+
+    public bool IncludeCrashes { get => _includeCrashes; set => SetProperty(ref _includeCrashes, value); }
+
+    public bool HasCrashReports => _support.HasCrashReports;
+
+#pragma warning disable CA1822 // Instanz-Eigenschaften für die WPF-Bindung.
+    public IReadOnlyList<string> DataDescription => Support.SupportService.DataDescription;
+
+    public bool HasAddress => Support.SupportService.Address is not null;
+#pragma warning restore CA1822
+
+    public bool NoAddress => !HasAddress;
+
+    public bool IsEditing => _bundle is null;
+
+    public bool IsReady => _bundle is not null;
+
+    public bool CanMail => IsReady && HasAddress;
+
+    public string BundlePath => _bundle?.Path ?? string.Empty;
+
+    public string BundleContents => _bundle is null ? string.Empty : string.Join(", ", _bundle.Entries);
+
+    public string StatusText { get => _status; private set { if (SetProperty(ref _status, value)) { OnPropertyChanged(nameof(HasStatus)); } } }
+
+    public bool HasStatus => _status.Length > 0;
+
+    private Support.SupportBundle? Bundle
+    {
+        get => _bundle;
+        set
+        {
+            _bundle = value;
+            StatusText = string.Empty;
+            OnPropertyChanged(nameof(IsEditing));
+            OnPropertyChanged(nameof(IsReady));
+            OnPropertyChanged(nameof(CanMail));
+            OnPropertyChanged(nameof(BundlePath));
+            OnPropertyChanged(nameof(BundleContents));
+        }
+    }
+
+    private void SetKind(bool value, Support.FeedbackKind kind)
+    {
+        if (!value || _kind == kind)
+        {
+            return;
+        }
+
+        _kind = kind;
+        if (kind == Support.FeedbackKind.Results)
+        {
+            IncludeData = true;
+        }
+
+        if (kind == Support.FeedbackKind.Crash && HasCrashReports)
+        {
+            IncludeCrashes = true;
+        }
+
+        OnPropertyChanged(nameof(IsBug));
+        OnPropertyChanged(nameof(IsIdea));
+        OnPropertyChanged(nameof(IsResults));
+        OnPropertyChanged(nameof(IsCrash));
+    }
+
+    private void Create()
+    {
+        try
+        {
+            Bundle = _support.Create(_kind, _message, _includeData, _includeCrashes && HasCrashReports);
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            StatusText = "Die Datei konnte nicht erstellt werden: " + ex.Message;
+        }
+    }
+
+    private async void MailApp()
+    {
+        _busy = true;
+        MailAppCommand.RaiseCanExecuteChanged();
+        StatusText = "Das Mailprogramm wird geöffnet …";
+        var result = await Support.SupportService.ComposeInMailApp(_bundle!).ConfigureAwait(true);
+        _busy = false;
+        MailAppCommand.RaiseCanExecuteChanged();
+        StatusText = result switch
+        {
+            Windows.Support.MailResult.Sent => "Danke! Die Mail wurde an Ihr Mailprogramm übergeben.",
+            Windows.Support.MailResult.Cancelled => "Im Mailprogramm abgebrochen – nichts wurde gesendet.",
+            _ => "Kein passendes Mailprogramm gefunden. Nutzen Sie Gmail oder Outlook im Browser – die Datei ziehen Sie dann aus dem geöffneten Ordner in die Mail.",
+        };
+    }
+
+    private void Report(bool opened, string where) =>
+        StatusText = opened
+            ? where + " ist geöffnet. Bitte die Datei aus dem Explorer-Fenster in die Mail ziehen und senden."
+            : where + " konnte nicht geöffnet werden.";
 }

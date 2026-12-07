@@ -403,6 +403,17 @@
                     </DockPanel>
                 </Border>
 
+                <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="Ergebnisse _teilen …" Command="{Binding ShareCommand}" VerticalAlignment="Center" />
+                        <StackPanel Margin="0,0,20,0">
+                            <TextBlock Text="MouseAssist verbessern helfen (freiwillig)" Style="{StaticResource Text.Subtitle}" />
+                            <TextBlock Text="Sie können Ihre Ergebnisse per E-Mail an den Entwickler schicken. Sie sehen vorher genau, was in der Datei steht; ohne Namen und ohne Bewegungsrohdaten. Geht auch später über das Sprechblasen-Symbol oben rechts."
+                                       Style="{StaticResource Text.Subtle}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
                 <DockPanel Margin="0,24,0,0">
                     <Button DockPanel.Dock="Right" Style="{StaticResource Button.Accent}" Content="_Verbesserungen ansehen" Command="{Binding ImproveCommand}" IsDefault="True" />
                     <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="Zur _Startseite" Command="{Binding HomeCommand}" Margin="0,0,12,0" />
@@ -650,6 +661,22 @@
                 </Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,14,16" BorderBrush="{DynamicResource App.Accent}" BorderThickness="2"
+                        Visibility="{Binding HasCrash, Converter={StaticResource BoolToVisibility}}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource Button.Accent}" Content="_Bericht senden …" Command="{Binding SendCrashCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource Button.Base}" Content="_Nicht senden" Command="{Binding DismissCrashCommand}" />
+                        </StackPanel>
+                        <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" FontSize="22" Margin="0,2,14,0" VerticalAlignment="Top" />
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="MouseAssist ist abgestürzt" Style="{StaticResource Text.Subtitle}" />
+                            <TextBlock Text="Ein Absturzbericht liegt bereit (nur technische Angaben, ohne Namen). Wenn Sie ihn schicken, kann der Fehler behoben werden."
+                                       Style="{StaticResource Text.Subtle}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,14,16" BorderBrush="{DynamicResource App.Accent}" BorderThickness="2"
                         Visibility="{Binding HasDeviceNotice, Converter={StaticResource BoolToVisibility}}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -782,6 +809,7 @@
                 <Border Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
                         <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="An _Entwickler senden …" Command="{Binding ShareCommand}" VerticalAlignment="Top" Margin="8,0,0,0" />
                             <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="Vergleichsbericht _speichern …" Command="{Binding ExportReportCommand}" VerticalAlignment="Top" />
                             <TextBlock Text="Verlauf" Style="{StaticResource Text.Subtitle}" />
                         </DockPanel>
@@ -819,6 +847,82 @@
                             <Button Style="{StaticResource Button.Base}" Content="_Abbrechen" Command="{Binding CancelResetCommand}" />
                         </StackPanel>
                     </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+    <!-- ===== Rückmeldung (V01) ===== -->
+    <DataTemplate DataType="{x:Type shell:FeedbackPage}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Style="{StaticResource Page.Root}" MaxWidth="1000" Margin="0,16,0,24">
+                <DockPanel Margin="0,0,0,8">
+                    <Button DockPanel.Dock="Left" Style="{StaticResource Button.Icon}" Content="&#xE72B;" Command="{Binding BackCommand}"
+                            AutomationProperties.Name="Zurück zur Startseite" Margin="0,0,10,0" />
+                    <TextBlock Text="Rückmeldung an den Entwickler" Style="{StaticResource Text.Display}" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource Text.Subtle}" TextWrapping="Wrap" Margin="0,0,0,16"
+                           Text="Freiwillig. Es wird nichts automatisch verschickt: MouseAssist erstellt eine Datei, die Sie ansehen können, und öffnet dann Ihr Mailprogramm. Gesendet wird erst, wenn Sie dort auf „Senden“ klicken. Nie enthalten: Namen, Fenstertitel, Dateinamen, Tastatureingaben oder Bewegungsrohdaten." />
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="Worum geht es?" Style="{StaticResource Text.Subtitle}" Margin="0,0,0,8" />
+                        <WrapPanel Margin="0,0,0,14">
+                            <RadioButton GroupName="FeedbackKind" Content="Fehler melden" IsChecked="{Binding IsBug}" />
+                            <RadioButton GroupName="FeedbackKind" Content="Idee oder Rückmeldung" IsChecked="{Binding IsIdea}" />
+                            <RadioButton GroupName="FeedbackKind" Content="Testergebnisse teilen" IsChecked="{Binding IsResults}" />
+                            <RadioButton GroupName="FeedbackKind" Content="Absturz" IsChecked="{Binding IsCrash}" />
+                        </WrapPanel>
+                        <TextBlock Text="Nachricht (optional)" Style="{StaticResource Text.Body}" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding Message, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="110"
+                                 VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Nachricht" />
+                        <CheckBox IsChecked="{Binding IncludeData}" Margin="0,4,0,4">
+                            <TextBlock Text="Messdaten beilegen:" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <ItemsControl ItemsSource="{Binding DataDescription}" Focusable="False" Margin="24,0,0,8">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding StringFormat='• {0}'}" Style="{StaticResource Text.Subtle}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <CheckBox IsChecked="{Binding IncludeCrashes}" Content="Absturzberichte der letzten 30 Tage beilegen" Margin="0,0,0,12"
+                                  Visibility="{Binding HasCrashReports, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Style="{StaticResource Text.Caption}" Margin="0,0,0,12" TextWrapping="Wrap"
+                                   Text="Immer dabei: App-Version, Windows-Version, Bildschirmanzahl und -skalierung sowie die Windows-Mauseinstellungen." />
+                        <Button Style="{StaticResource Button.Accent}" Content="_Datei erstellen" Command="{Binding CreateCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Visibility="{Binding IsReady, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="Datei ist fertig" Style="{StaticResource Text.Subtitle}" />
+                        <TextBlock Text="{Binding BundlePath}" Style="{StaticResource Text.Subtle}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding BundleContents, StringFormat='Inhalt: {0}'}" Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,4,0,12" />
+                        <WrapPanel Margin="0,0,0,4">
+                            <Button Style="{StaticResource Button.Base}" Content="Im _Explorer ansehen" Command="{Binding ShowFileCommand}" Margin="0,0,8,8" />
+                            <Button Style="{StaticResource Button.Subtle}" Content="_Zurück zur Eingabe" Command="{Binding EditCommand}" Margin="0,0,8,8" />
+                        </WrapPanel>
+                        <StackPanel Visibility="{Binding CanMail, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Wie schreiben Sie normalerweise E-Mails?" Style="{StaticResource Text.Body}" Margin="0,8,0,8" />
+                            <WrapPanel>
+                                <Button Style="{StaticResource Button.Accent}" Content="Mit dem _Mailprogramm senden" Command="{Binding MailAppCommand}" Margin="0,0,8,8" />
+                                <Button Style="{StaticResource Button.Base}" Content="_Gmail im Browser" Command="{Binding GmailCommand}" Margin="0,0,8,8" />
+                                <Button Style="{StaticResource Button.Base}" Content="_Outlook im Browser" Command="{Binding OutlookCommand}" Margin="0,0,8,8" />
+                                <Button Style="{StaticResource Button.Subtle}" Content="_Anderes Mailprogramm" Command="{Binding MailtoCommand}" Margin="0,0,8,8" />
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap"
+                                       Text="Mailprogramm (z. B. Outlook, Thunderbird): Datei ist schon angehängt. Im Browser: die Datei aus dem geöffneten Explorer-Fenster in die Mail ziehen." />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Text.Body}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Visibility="{Binding NoAddress, Converter={StaticResource BoolToVisibility}}"
+                                   Text="In dieser Version ist kein Empfänger hinterlegt (Entwickler-Build). Die Datei liegt bereit und kann von Hand weitergegeben werden." />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Background="{DynamicResource App.AccentSoft}" BorderThickness="0"
+                        Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" />
                 </Border>
             </StackPanel>
         </ScrollViewer>

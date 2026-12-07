@@ -29,6 +29,7 @@ internal sealed class ShellViewModel : ObservableObject
     private readonly AgentController _agent;
     private readonly Profiles.ProfileService _profiles;
     private readonly Func<string?> _chooseFolder;
+    private readonly Support.SupportService _support;
     private string _homeStatus = string.Empty;
 
     /// <summary>Stellt nach einem abgebrochenen A/B-Vergleich den Stand B (aktuell) wieder her.</summary>
@@ -49,8 +50,10 @@ internal sealed class ShellViewModel : ObservableObject
         MouseSettingsService mouseSettings,
         AgentController agent,
         Profiles.ProfileService profiles,
-        Func<string?> chooseFolder)
+        Func<string?> chooseFolder,
+        Support.SupportService support)
     {
+        _support = support;
         _profiles = profiles;
         _chooseFolder = chooseFolder;
         _tests = tests;
@@ -71,6 +74,7 @@ internal sealed class ShellViewModel : ObservableObject
         Steps = [new StepItem("Start"), .. tests.Select(t => new StepItem(t.Title)), new StepItem("Ergebnis")];
         ToggleThemeCommand = new RelayCommand(ToggleTheme);
         HomeCommand = new RelayCommand(GoHome, () => CurrentPage.AllowsHome);
+        FeedbackCommand = new RelayCommand(() => ShowFeedback(Support.FeedbackKind.Idea), () => CurrentPage.AllowsHome);
         theme.Changed += (_, _) => OnPropertyChanged(nameof(ThemeIcon));
 
         foreach (var test in tests)
@@ -102,6 +106,9 @@ internal sealed class ShellViewModel : ObservableObject
 
     public RelayCommand HomeCommand { get; }
 
+    /// <summary>Rückmeldung, Fehler oder Ergebnisse an den Entwickler (V01).</summary>
+    public RelayCommand FeedbackCommand { get; }
+
     /// <summary>Mond im hellen, Sonne im dunklen Theme (zeigt, wohin umgeschaltet wird).</summary>
     public string ThemeIcon => _theme.IsDark ? "" : "";
 
@@ -115,6 +122,7 @@ internal sealed class ShellViewModel : ObservableObject
             if (SetProperty(ref _currentPage, value))
             {
                 HomeCommand.RaiseCanExecuteChanged();
+                FeedbackCommand.RaiseCanExecuteChanged();
             }
         }
     }
@@ -142,7 +150,8 @@ internal sealed class ShellViewModel : ObservableObject
                 _report,
                 new RelayCommand(() => { CompleteIntro(); GoHome(); }),
                 new RelayCommand(ShowAdvanced),
-                new RelayCommand(() => { CompleteIntro(); ShowImprovements(); })),
+                new RelayCommand(() => { CompleteIntro(); ShowImprovements(); }),
+                new RelayCommand(() => { CompleteIntro(); ShowFeedback(Support.FeedbackKind.Results); })),
             _tests.Count + 1));
         Run(flow, guided: true);
     }
@@ -260,7 +269,10 @@ internal sealed class ShellViewModel : ObservableObject
             _profiles.CheckDevice(),
             new RelayCommand(() => StartGuided(withIntro: false)),
             new RelayCommand(() => { _profiles.AdoptCurrentDevice(); _homeStatus = "Das aktuelle Gerät wurde übernommen."; GoHome(); }),
-            new RelayCommand(ShowProfile));
+            new RelayCommand(ShowProfile),
+            _support.HasNewCrash,
+            new RelayCommand(() => ShowFeedback(Support.FeedbackKind.Crash)),
+            new RelayCommand(() => { _support.DismissCrashes(); GoHome(); }));
         _homeStatus = string.Empty;
     }
 
@@ -657,7 +669,8 @@ internal sealed class ShellViewModel : ObservableObject
                 }
             }),
             ResetAll,
-            new RelayCommand(GoHome));
+            new RelayCommand(GoHome),
+            new RelayCommand(() => ShowFeedback(Support.FeedbackKind.Results)));
         CurrentPage = page;
     }
 
@@ -680,6 +693,15 @@ internal sealed class ShellViewModel : ObservableObject
             ? "Alles zurückgesetzt: ursprüngliche Windows-Einstellungen, Anpassung aus, Messungen und Verlauf gelöscht."
             : "Zurückgesetzt, aber gespeicherte Daten konnten nicht vollständig gelöscht werden.");
         GoHome();
+    }
+
+    private void ShowFeedback(Support.FeedbackKind kind)
+    {
+        FinishAb();
+        _flow = [];
+        IsGuided = false;
+        Steps.Mark(-1);
+        CurrentPage = new FeedbackPage(_support, kind, new RelayCommand(GoHome));
     }
 
     private void CompleteIntro()

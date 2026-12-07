@@ -1,4 +1,6 @@
+using System.Reflection;
 using MouseAssist.Storage.Settings;
+using MouseAssist.Storage.Support;
 using MouseAssist.Windows.Assist;
 
 namespace MouseAssist.Agent;
@@ -11,6 +13,23 @@ namespace MouseAssist.Agent;
 internal static class Program
 {
     private static int Main()
+    {
+        // Absturzbericht (V01); der Hook endet mit dem Prozess, Tasten werden nie zurückgehalten.
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception ex)
+            {
+                CrashLog.ForCurrentUser().Write(ex, "agent", Version, DateTimeOffset.Now);
+            }
+        };
+
+        return Run();
+    }
+
+    private static string Version =>
+        typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "unbekannt";
+
+    private static int Run()
     {
         using var mutex = new Mutex(initiallyOwned: true, AgentNames.Mutex, out var created);
         if (!created)

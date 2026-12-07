@@ -7,5 +7,7 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <Deterministic>true</Deterministic>
+    <!-- Programmversion; das Installer-Skript kann sie überschreiben (-Version). -->
+    <Version>0.1.0</Version>
   </PropertyGroup>
 </Project>

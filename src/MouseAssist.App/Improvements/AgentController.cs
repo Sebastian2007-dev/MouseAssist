@@ -17,8 +17,8 @@ internal sealed class AgentController(AssistProfileStore store)
     private readonly string _mutexName = AgentNames.Mutex;
     private readonly string _autostartName = AgentNames.Autostart;
 
-    /// <summary>Dateien des Dienstes, die neben dem Hub liegen und in die eigene Kopie gehören.</summary>
-    private static readonly string[] AgentFiles =
+    /// <summary>Dateien des Dienstes (Entwickler-Build, braucht installiertes .NET), die in die eigene Kopie gehören.</summary>
+    private static readonly string[] FrameworkFiles =
     [
         AgentNames.Executable,
         "MouseAssist.Agent.dll",
@@ -32,6 +32,12 @@ internal sealed class AgentController(AssistProfileStore store)
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
 
     private static string SourceDirectory => AppContext.BaseDirectory;
+
+    /// <summary>
+    /// Installierte Version: der Dienst ist eine einzelne, eigenständige EXE (V01, ohne MouseAssist.Agent.dll daneben);
+    /// sonst die Dateien des Entwickler-Builds.
+    /// </summary>
+    private static string[] AgentFiles => File.Exists(Path.Combine(SourceDirectory, "MouseAssist.Agent.dll")) ? FrameworkFiles : [AgentNames.Executable];
 
     private static string DeployDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MouseAssist", "agent");
 
@@ -116,6 +122,24 @@ internal sealed class AgentController(AssistProfileStore store)
         }
     }
 
+    /// <summary>Deinstallation (V01): Anpassung aus, Dienst beenden, eigene Kopie löschen.</summary>
+    public void Uninstall()
+    {
+        TurnOff();
+        Stop();
+        try
+        {
+            if (Directory.Exists(DeployDirectory))
+            {
+                Directory.Delete(DeployDirectory, recursive: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Bleibt liegen; ohne Autostart wird der Dienst nicht mehr gestartet.
+        }
+    }
+
     public void SetAutostart(bool enabled) => Autostart.Set(_autostartName, enabled ? ExecutablePath : null);
 
     /// <summary>Kopie fehlt oder weicht vom Stand neben dem Hub ab (Größe oder Änderungszeit).</summary>
@@ -155,6 +179,12 @@ internal sealed class AgentController(AssistProfileStore store)
                 var target = Path.Combine(DeployDirectory, name);
                 File.Copy(source, target, overwrite: true);
                 File.SetLastWriteTimeUtc(target, File.GetLastWriteTimeUtc(source));
+            }
+
+            // Wechsel vom Entwickler-Build zur eigenständigen EXE: alte Begleitdateien entfernen.
+            foreach (var name in FrameworkFiles.Except(AgentFiles))
+            {
+                File.Delete(Path.Combine(DeployDirectory, name));
             }
 
             return null;

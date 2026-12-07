@@ -46,6 +46,6 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 - [ ] R03 PointAssist-artigen Präzisionsmodus prototypisieren.
 - [ ] R04 Explorer-Kontext mittels UI Automation auf Machbarkeit prüfen.
 - [ ] R05 Scroll-, Tremor- und Drag-Lock-Ansätze abhängig vom Pilotbedarf.
-- [ ] V01 Installer (z. B. MSIX oder Setup), Signatur klären.
+- [x] V01 Installer (z. B. MSIX oder Setup), Signatur klären. (MSI pro Benutzer mit WiX 5, `installer/build.ps1`, eigenständig ohne .NET-Installation, keine Adminrechte; Deinstallation stellt Windows-Werte wieder her und schaltet den Dienst ab. Signatur: vorerst unsigniert → SmartScreen-Hinweis „Unbekannter Herausgeber“; Zertifikat offen. Dazu auf Nutzerwunsch: Rückmeldung/Fehler/Ergebnisse/Absturzbericht als ZIP, Versand nur durch den Nutzer per Mailprogramm oder Webmail; Empfänger nur verschleiert im Installer-Build. Installation/Deinstallation auf einem Testrechner noch nicht geprüft.)
 
 Definition of Done: Tests grün; Datenschutz und Rücknahme geprüft; keine ungewollten Seiteneffekte in Gegenaufgaben; Dokumentation aktualisiert; Nutzerwirkung nicht ohne Daten behauptet.

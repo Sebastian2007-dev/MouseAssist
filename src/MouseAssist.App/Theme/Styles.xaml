@@ -242,4 +242,8 @@
     <Style TargetType="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
     </Style>
+    <Style TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
+        <Setter Property="Margin" Value="0,0,20,0" />
+    </Style>
 </ResourceDictionary>
