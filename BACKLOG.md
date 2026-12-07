@@ -4,7 +4,7 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 
 ## Epic 0 – Grundlagen und Diagnose
 - [x] D01 Solution und Projekte erstellen; Core ohne Windows-Abhängigkeit.
-- [ ] D02 Monotone Zeit und typisiertes Ereignismodell; synthetische Events für Tests.
+- [x] D02 Monotone Zeit und typisiertes Ereignismodell; synthetische Events für Tests.
 - [ ] D03 Lokaler Ereignisrekorder in Testfenster; keine globale Aufzeichnung standardmäßig.
 - [ ] D04 Einzelklick- und Doppelklick-Aufgaben, erwartete Aktionen festlegen.
 - [ ] D05 Drag- und Explorer-Simulation mit Dummy-Dateien.

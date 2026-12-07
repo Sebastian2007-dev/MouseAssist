@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository status
 
-"Adaptive Mouse Assistance": a local Windows app that measures a person's individual mouse-handling problems (slipping clicks, accidental drags, failed double-clicks, accidental renames in Explorer) and offers validated, reversible assistance. The German planning documents are the spec. The solution skeleton exists (backlog D01); the projects are still empty. Track progress by ticking items in `BACKLOG.md`.
+"Adaptive Mouse Assistance": a local Windows app that measures a person's individual mouse-handling problems (slipping clicks, accidental drags, failed double-clicks, accidental renames in Explorer) and offers validated, reversible assistance. The German planning documents are the spec. Implemented so far: solution skeleton (D01) and the Core time/event model (D02). Track progress by ticking items in `BACKLOG.md`.
 
 All docs and code comments are written in German; keep new or edited documentation in German and in the same terse style.
 
@@ -43,6 +43,8 @@ C#/.NET 10 LTS, WPF, MVVM; no kernel driver in the MVP. Projects (`src/`, `tests
 - `MouseAssist.Tests` – unit, replay, integration, UI tests.
 
 Data flow: Windows adapter → (measurement/diagnostics) and (gesture state machine → filter policy → Windows output); calibration produces profiles/recommendations that configure the filter policy; UI/tray and emergency-off control it.
+
+Core input model (`MouseAssist.Core.Time`, `MouseAssist.Core.Input`): all timing uses `MonotonicTimestamp` (100-ns ticks, obtained via `TimeProvider`, never wall-clock). `InputEvent` is created only through its factories, which enforce that `PressedButtons` (state *after* the event) is consistent with Down/Up. `ScreenPoint.IsWithin` is the exact, boundary-inclusive check to use for tolerances. Tests build event sequences with `Input.Synthetic.InputSequenceBuilder` (deterministic time, consistency-checked; `AppendRaw` for deliberately broken sequences).
 
 Gesture state machine: Idle → PressedCandidate → Dragging or Released → Idle. Suppressed small movements must never be replayed later as a jump; every Up must stay consistent with its Down.
 
