@@ -87,7 +87,12 @@ public partial class MainWindow : Window
 
         var report = new ReportViewModel(tests.Select(t => (Trials.IReportSource)t.Runner).ToArray(), () => ReadEnvironment(SystemGestureThresholds.Read()), ChooseExportFolder, time);
         var mouseSettings = new MouseSettingsService(new NativeMouseSettings(), MouseSettingsBackupStore.ForCurrentUser());
-        DataContext = new ShellViewModel(tests, report, new RecorderViewModel(time), theme, store, settings, mouseSettings, new AgentController(AssistProfileStore.ForCurrentUser()));
+        DataContext = new ShellViewModel(tests, report, new RecorderViewModel(time), theme, store, settings, mouseSettings, new AgentController(AssistProfileStore.ForCurrentUser()),
+            new Profiles.ProfileService(
+                Storage.Profiles.UserProfileStore.ForCurrentUser(),
+                () => new Storage.Profiles.DeviceContext(MouseAssist.Windows.RawInput.PointingDevices.Hashes(), NativeMouseSettings.PixelsPerUnit),
+                time),
+            ChooseExportFolder);
 
         SourceInitialized += (_, _) => ApplyFrame();
         theme.Changed += (_, _) => ApplyFrame();

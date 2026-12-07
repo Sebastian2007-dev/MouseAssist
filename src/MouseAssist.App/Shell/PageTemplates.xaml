@@ -649,6 +649,21 @@
                     </DockPanel>
                 </Border>
 
+                <Border Style="{StaticResource Card}" Margin="0,0,14,16" BorderBrush="{DynamicResource App.Accent}" BorderThickness="2"
+                        Visibility="{Binding HasDeviceNotice, Converter={StaticResource BoolToVisibility}}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource Button.Accent}" Content="_Neu testen" Command="{Binding RetestCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource Button.Base}" Content="_Passt so" Command="{Binding AdoptDeviceCommand}" />
+                        </StackPanel>
+                        <TextBlock Text="&#xE962;" Style="{StaticResource Icon}" FontSize="22" Margin="0,2,14,0" VerticalAlignment="Top" />
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="{Binding DeviceNotice.Title}" Style="{StaticResource Text.Subtitle}" />
+                            <TextBlock Text="{Binding DeviceNotice.Text}" Style="{StaticResource Text.Subtle}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
                 <Border Style="{StaticResource Card}" Margin="0,0,14,16"
                         Visibility="{Binding CanCompare, Converter={StaticResource BoolToVisibility}}">
                     <DockPanel>
@@ -716,6 +731,12 @@
                             <TextBlock Text="Verbesserungen vorschlagen" />
                         </StackPanel>
                     </Button>
+                    <Button Style="{StaticResource Button.Subtle}" Command="{Binding ProfileCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE77B;" FontFamily="{StaticResource IconFont}" Margin="0,2,8,0" FontSize="14" />
+                            <TextBlock Text="Profil und Verlauf" />
+                        </StackPanel>
+                    </Button>
                     <Button Style="{StaticResource Button.Subtle}" Command="{Binding AdvancedCommand}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" Margin="0,2,8,0" FontSize="14" />
@@ -723,6 +744,82 @@
                         </StackPanel>
                     </Button>
                 </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+    <!-- ===== Profil und Verlauf (P01, P03) ===== -->
+    <DataTemplate DataType="{x:Type shell:ProfilePage}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Style="{StaticResource Page.Root}" MaxWidth="1000" Margin="0,16,0,24">
+                <DockPanel Margin="0,0,0,8">
+                    <Button DockPanel.Dock="Left" Style="{StaticResource Button.Icon}" Content="&#xE72B;" Command="{Binding BackCommand}"
+                            AutomationProperties.Name="Zurück zur Startseite" Margin="0,0,10,0" />
+                    <TextBlock Text="Profil und Verlauf" Style="{StaticResource Text.Display}" />
+                </DockPanel>
+                <TextBlock Text="{Binding Summary}" Style="{StaticResource Text.Subtle}" TextWrapping="Wrap" Margin="0,0,0,16" />
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Background="{DynamicResource App.AccentSoft}" BorderThickness="0"
+                        Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" />
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Visibility="{Binding HasMeasurements, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="Letzte Messungen" Style="{StaticResource Text.Subtitle}" />
+                        <TextBlock Style="{StaticResource Text.Subtle}" Margin="0,4,0,8" TextWrapping="Wrap"
+                                   Text="Bleiben nach dem Schließen erhalten und dienen als Grundlage für Vorschläge – ohne Rohdaten." />
+                        <ItemsControl ItemsSource="{Binding Measurements}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Style="{StaticResource Text.Body}" Margin="0,2" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="Vergleichsbericht _speichern …" Command="{Binding ExportReportCommand}" VerticalAlignment="Top" />
+                            <TextBlock Text="Verlauf" Style="{StaticResource Text.Subtitle}" />
+                        </DockPanel>
+                        <TextBlock Text="Noch keine Änderungen." Style="{StaticResource Text.Subtle}" Margin="0,8,0,0"
+                                   Visibility="{Binding IsHistoryEmpty, Converter={StaticResource BoolToVisibility}}" />
+                        <ItemsControl ItemsSource="{Binding History}" Focusable="False" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type shell:HistoryLine}">
+                                    <StackPanel Margin="0,0,0,12">
+                                        <TextBlock Text="{Binding Header}" Style="{StaticResource Text.Body}" FontWeight="SemiBold" />
+                                        <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding}" Style="{StaticResource Text.Subtle}" TextWrapping="Wrap" Margin="12,2,0,0" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Alles zurücksetzen" Style="{StaticResource Text.Subtitle}" />
+                        <TextBlock Style="{StaticResource Text.Subtle}" Margin="0,4,0,12" TextWrapping="Wrap"
+                                   Text="Stellt die ursprünglichen Windows-Mauseinstellungen wieder her, schaltet die individuelle Anpassung und ihren Autostart aus und löscht gespeicherte Messungen, Verlauf und A/B-Protokoll. Design und Einführung bleiben." />
+                        <Button Style="{StaticResource Button.Base}" Content="Alles _zurücksetzen …" Command="{Binding AskResetCommand}" HorizontalAlignment="Left"
+                                Visibility="{Binding IsNotConfirming, Converter={StaticResource BoolToVisibility}}" />
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding IsConfirming, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Wirklich alles zurücksetzen?" Style="{StaticResource Text.Body}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <Button Style="{StaticResource Button.Accent}" Content="_Ja, zurücksetzen" Command="{Binding ConfirmResetCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource Button.Base}" Content="_Abbrechen" Command="{Binding CancelResetCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

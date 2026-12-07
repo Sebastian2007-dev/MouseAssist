@@ -35,10 +35,10 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 - [x] A09 Richtungsabhängige Empfindlichkeit (Verstärkung je Richtung, optional Drehausgleich) aus Zielen-Daten; Gegenaufgabe: schnelle Bewegungen und Zeichnen. (Verstärkung je Richtung und Drehausgleich live mit Nachtest; Drehausgleich nur, wenn ≥ 3 Richtungen gleichsinnig ziehen.)
 
 ## Epic 3 – Personalisierung
-- [ ] P01 Versionierte lokale Profile und Reset.
-- [ ] P02 Empfehlung anhand Kalibrierungsdaten.
-- [ ] P03 Separater Validierungslauf und Vergleichsbericht.
-- [ ] P04 Optionaler Gerätewechsel-Hinweis und erneute Kalibrierung.
+- [x] P01 Versionierte lokale Profile und Reset. (`Storage.Profiles.UserProfile` Version 1 in profile.json: letzte Sitzung je Test ohne Rohereignisse, Verlauf, Gerätekontext; neuere Version wird nie überschrieben, beschädigte Datei vorher als .bak gesichert. Startseite → „Profil und Verlauf“ → „Alles zurücksetzen“ mit Rückfrage: Windows-Originale, Dienst aus, Messungen, Verlauf und A/B-Protokoll gelöscht.)
+- [x] P02 Empfehlung anhand Kalibrierungsdaten. (Vorschläge und Vorher-Werte nutzen die laufende Sitzung, sonst die gespeicherte – auch nach Neustart.)
+- [x] P03 Separater Validierungslauf und Vergleichsbericht. (Nachtest nach dem Übernehmen ist ein eigener Lauf; Verlauf mit Noten vorher/nachher bzw. ohne/mit, als Markdown speicherbar.)
+- [x] P04 Optionaler Gerätewechsel-Hinweis und erneute Kalibrierung. (Kurz-Hashes der Raw-Input-Gerätenamen und Skalierung je Messung; bei Abweichung Startseiten-Hinweis „Neu testen“ / „Passt so“. Ungeprüft mit echter Zweitmaus.)
 
 ## Später / Forschungsaufgaben
 - [ ] R01 Bestehende Assistenzsoftware und neuere Literatur vergleichen.

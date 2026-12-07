@@ -98,8 +98,23 @@ internal sealed class HomePage(
     string assistText,
     ICommand turnOffAssist,
     ICommand abCompare,
-    bool canCompare) : PageViewModel
+    bool canCompare,
+    Profiles.DeviceNotice? deviceNotice,
+    ICommand retest,
+    ICommand adoptDevice,
+    ICommand profile) : PageViewModel
 {
+    /// <summary>Anderes Gerät oder andere Skalierung als bei der letzten Messung (P04).</summary>
+    public Profiles.DeviceNotice? DeviceNotice => deviceNotice;
+
+    public bool HasDeviceNotice => deviceNotice is not null;
+
+    public ICommand RetestCommand => retest;
+
+    public ICommand AdoptDeviceCommand => adoptDevice;
+
+    public ICommand ProfileCommand => profile;
+
     /// <summary>A/B-Vergleich (A07): es gibt eine Änderung, die ohne/mit verglichen werden kann.</summary>
     public bool CanCompare => canCompare;
 
@@ -326,4 +341,53 @@ internal sealed class StepCollection : ObservableCollection<StepItem>
             this[i].IsCurrent = i == current;
         }
     }
+}
+
+/// <summary>Eine Zeile im Verlauf der Profilseite.</summary>
+internal sealed record HistoryLine(string Header, IReadOnlyList<string> Lines);
+
+/// <summary>
+/// Profil (P01, P03): Gerätekontext, letzte Messungen, Verlauf, Vergleichsbericht und vollständiges Zurücksetzen
+/// (mit Rückfrage auf derselben Seite).
+/// </summary>
+internal sealed class ProfilePage(
+    string summary,
+    IReadOnlyList<string> measurements,
+    IReadOnlyList<HistoryLine> history,
+    ICommand exportReport,
+    Action reset,
+    ICommand back) : PageViewModel
+{
+    private bool _confirming;
+    private string _status = string.Empty;
+
+    public string Summary => summary;
+
+    public IReadOnlyList<string> Measurements => measurements;
+
+    public bool HasMeasurements => measurements.Count > 0;
+
+    public IReadOnlyList<HistoryLine> History => history;
+
+    public bool HasHistory => history.Count > 0;
+
+    public bool IsHistoryEmpty => history.Count == 0;
+
+    public ICommand ExportReportCommand => exportReport;
+
+    public ICommand BackCommand => back;
+
+    public bool IsConfirming { get => _confirming; private set { if (SetProperty(ref _confirming, value)) { OnPropertyChanged(nameof(IsNotConfirming)); } } }
+
+    public bool IsNotConfirming => !_confirming;
+
+    public string StatusText { get => _status; set { if (SetProperty(ref _status, value)) { OnPropertyChanged(nameof(HasStatus)); } } }
+
+    public bool HasStatus => _status.Length > 0;
+
+    public ICommand AskResetCommand => new RelayCommand(() => IsConfirming = true);
+
+    public ICommand CancelResetCommand => new RelayCommand(() => IsConfirming = false);
+
+    public ICommand ConfirmResetCommand => new RelayCommand(reset);
 }

@@ -42,6 +42,9 @@ internal interface ITestRunner : ITrialRunner, IReportSource
     /// <summary>Windows-Schwellen, mit denen die letzte Sitzung bewertet wurde.</summary>
     GestureThresholds Thresholds { get; }
 
+    /// <summary>Ergebnisse verwerfen (Zurücksetzen); nur außerhalb einer laufenden Sitzung.</summary>
+    void ClearResults();
+
     /// <summary>Letzte Sitzung so nachgerechnet, als wäre <paramref name="profile"/> aktiv gewesen (A11).</summary>
     SessionReport? PredictSessionReport(AssistProfile profile);
 }
@@ -139,6 +142,18 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
     public SessionReport? PredictSessionReport(AssistProfile profile) =>
         Session is null ? null : new SessionReport(TaskGroup, _seed, Session.State.ToString(), Session.TotalTrials,
             ToRows(TrialReplay.Reevaluate(Session.Results, Session.Protocol, events => AssistReplay.Run(events, profile))));
+
+    public void ClearResults()
+    {
+        if (IsActive)
+        {
+            return;
+        }
+
+        Session = null;
+        SummaryLines.Clear();
+        Feedback = string.Empty;
+    }
 
     public SessionReport? CreateSessionReport() =>
         Session is null ? null : new SessionReport(TaskGroup, _seed, Session.State.ToString(), Session.TotalTrials, ToRows(Session.Results));

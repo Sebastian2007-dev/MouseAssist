@@ -27,6 +27,8 @@ internal sealed class ShellViewModel : ObservableObject
     private readonly JsonAppSettingsStore _store;
     private readonly MouseSettingsService _mouseSettings;
     private readonly AgentController _agent;
+    private readonly Profiles.ProfileService _profiles;
+    private readonly Func<string?> _chooseFolder;
     private string _homeStatus = string.Empty;
 
     /// <summary>Stellt nach einem abgebrochenen A/B-Vergleich den Stand B (aktuell) wieder her.</summary>
@@ -45,8 +47,12 @@ internal sealed class ShellViewModel : ObservableObject
         JsonAppSettingsStore store,
         AppSettings settings,
         MouseSettingsService mouseSettings,
-        AgentController agent)
+        AgentController agent,
+        Profiles.ProfileService profiles,
+        Func<string?> chooseFolder)
     {
+        _profiles = profiles;
+        _chooseFolder = chooseFolder;
         _tests = tests;
         _report = report;
         _recorder = recorder;
@@ -71,6 +77,8 @@ internal sealed class ShellViewModel : ObservableObject
         {
             test.Runner.ResultsChanged += (_, _) =>
             {
+                // Letzte Messung je Test im Profil (ohne Rohereignisse), damit sie einen Neustart übersteht.
+                _profiles.RecordSession(test.Key, test.Runner.CreateSessionReport());
                 if (CurrentPage is TestRunPage run && run.Test == test)
                 {
                     Next();
@@ -240,9 +248,19 @@ internal sealed class ShellViewModel : ObservableObject
             _mouseSettings.HasBackup,
             _homeStatus,
             AssistText(),
-            new RelayCommand(() => { _agent.TurnOff(); _homeStatus = "Die individuelle Mausanpassung ist ausgeschaltet."; GoHome(); }),
+            new RelayCommand(() =>
+            {
+                _agent.TurnOff();
+                _profiles.AddHistory("Anpassung ausgeschaltet", ["Individuelle Mausanpassung aus, Autostart entfernt"], []);
+                _homeStatus = "Die individuelle Mausanpassung ist ausgeschaltet.";
+                GoHome();
+            }),
             new RelayCommand(StartAbComparison),
-            AbTests().Count > 0);
+            AbTests().Count > 0,
+            _profiles.CheckDevice(),
+            new RelayCommand(() => StartGuided(withIntro: false)),
+            new RelayCommand(() => { _profiles.AdoptCurrentDevice(); _homeStatus = "Das aktuelle Gerät wurde übernommen."; GoHome(); }),
+            new RelayCommand(ShowProfile));
         _homeStatus = string.Empty;
     }
 
@@ -332,6 +350,7 @@ internal sealed class ShellViewModel : ObservableObject
                 t, results.GetValueOrDefault((t.Key, true), none), results.GetValueOrDefault((t.Key, false), none), "Ohne (A):", "Mit (B):")).ToArray();
             var changes = new List<string> { aFirst ? "Reihenfolge: erst ohne (A), dann mit Anpassung (B)" : "Reihenfolge: erst mit Anpassung (B), dann ohne (A)" };
             changes.AddRange(DescribeChanges(original, currentSettings, profile));
+            _profiles.AddHistory("A/B-Vergleich", changes, entries.Select(e => new Storage.Profiles.GradeChange(e.Test.Key, e.Before.Grade?.Value, e.After.Grade?.Value)));
             var logged = AbLogStore.Default.Append(entries.Select(e => new AbLogEntry(
                 DateTimeOffset.Now, aFirst ? "AB" : "BA", e.Test.Key, e.Before.Grade?.Value, e.After.Grade?.Value, string.Join("; ", changes.Skip(1)))));
             changes.Add(logged ? "Mitgeschrieben in " + AbLogStore.Default.FilePath : "Konnte nicht mitgeschrieben werden.");
@@ -438,7 +457,7 @@ internal sealed class ShellViewModel : ObservableObject
         _flow = [];
         IsGuided = false;
         Steps.Mark(-1);
-        var rows = _tests.SelectMany(t => t.Runner.CreateSessionReport()?.Trials ?? []).ToArray();
+        var rows = _tests.SelectMany(t => Report(t)?.Trials ?? []).ToArray();
         var result = SettingsRecommender.Recommend(rows, _mouseSettings.Read(), NativeMouseSettings.PixelsPerUnit);
         result = result with { Recommendations = result.Recommendations.Where(r => !exclude.Contains(r.Kind)).ToArray() };
         var assist = AssistRecommender.Recommend(rows).Where(a => !excludeAssist.Contains(a.Kind)).ToArray();
@@ -481,7 +500,7 @@ internal sealed class ShellViewModel : ObservableObject
         var previousProfile = _agent.Profile;
         var affectedKeys = selected.SelectMany(r => r.RecheckTests).Concat(selectedAssist.SelectMany(a => a.RecheckTests)).ToHashSet();
         var affected = _tests.Where(t => affectedKeys.Contains(t.Key)).ToArray();
-        var before = affected.ToDictionary(t => t, t => TestResults.Build(t.Key, t.Runner.CreateSessionReport(), t.Runner.Thresholds));
+        var before = affected.ToDictionary(t => t, t => TestResults.Build(t.Key, Report(t), t.Runner.Thresholds));
 
         if (selected.Count > 0 && _mouseSettings.Apply(selected.Aggregate(current, (settings, r) => r.ApplyTo(settings))) is { } error)
         {
@@ -514,12 +533,17 @@ internal sealed class ShellViewModel : ObservableObject
         }
 
         flow.Add((
-            () => new ComparisonPage(
-                affected.Select(t => new ComparisonEntry(t, before[t], TestResults.Build(t.Key, t.Runner.CreateSessionReport(), t.Runner.Thresholds))).ToArray(),
+            () =>
+            {
+                var entries = affected.Select(t => new ComparisonEntry(t, before[t], TestResults.Build(t.Key, t.Runner.CreateSessionReport(), t.Runner.Thresholds))).ToArray();
+                _profiles.AddHistory("Übernommen und nachgetestet", changes, entries.Select(e => new Storage.Profiles.GradeChange(e.Test.Key, e.Before.Grade?.Value, e.After.Grade?.Value)));
+                return new ComparisonPage(
+                entries,
                 changes,
                 new RelayCommand(() => Keep(selectedAssist.Count > 0)),
                 new RelayCommand(RestoreAndGoHome),
-                new RelayCommand(() => AdjustAgain(current, previousProfile, selected, selectedAssist))),
+                new RelayCommand(() => AdjustAgain(current, previousProfile, selected, selectedAssist)));
+            },
             0));
         Run(flow, guided: false);
     }
@@ -527,6 +551,7 @@ internal sealed class ShellViewModel : ObservableObject
     /// <summary>Behalten: Bei individueller Anpassung startet der Dienst künftig mit Windows.</summary>
     private void Keep(bool withAssist)
     {
+        _profiles.AddHistory("Behalten", [withAssist ? "Einstellungen behalten, Hintergrunddienst startet mit Windows" : "Einstellungen behalten"], []);
         if (withAssist)
         {
             _agent.SetAutostart(true);
@@ -547,6 +572,7 @@ internal sealed class ShellViewModel : ObservableObject
         if (CurrentPage is ComparisonPage { AnyWorse: true })
         {
             var error = _mouseSettings.RevertTo(previous);
+            _profiles.AddHistory("Zurückgenommen", ["Letzte Änderung nach schlechterem Nachtest zurückgenommen"], []);
             if (triedAssist.Count > 0)
             {
                 if (previousProfile.IsActive)
@@ -573,6 +599,7 @@ internal sealed class ShellViewModel : ObservableObject
     private void RestoreAndGoHome()
     {
         _abRestore = null;
+        _profiles.AddHistory("Zurückgesetzt", ["Ursprüngliche Windows-Einstellungen wiederhergestellt, individuelle Anpassung aus"], []);
         var assistWasOn = _agent.Profile.IsActive || _agent.IsRunning;
         _agent.TurnOff();
         _homeStatus = _mouseSettings.HasBackup
@@ -590,7 +617,70 @@ internal sealed class ShellViewModel : ObservableObject
     }
 
     private List<SummaryEntry> SummaryEntries() =>
-        _tests.Select(t => new SummaryEntry(t, TestResults.Build(t.Key, t.Runner.CreateSessionReport(), t.Runner.Thresholds))).ToList();
+        _tests.Select(t => new SummaryEntry(t, TestResults.Build(t.Key, Report(t), t.Runner.Thresholds))).ToList();
+
+    /// <summary>Messung dieser App-Sitzung, sonst die im Profil gespeicherte letzte Messung (P02).</summary>
+    private Diagnostics.Reporting.SessionReport? Report(TestDefinition test) =>
+        test.Runner.CreateSessionReport() is { Trials.Count: > 0 } live ? live : _profiles.Session(test.Key);
+
+    private void ShowProfile()
+    {
+        _flow = [];
+        IsGuided = false;
+        Steps.Mark(-1);
+        var p = _profiles.Profile;
+        var c = CultureInfo.CurrentCulture;
+        var summary = string.Format(c, "Angelegt am {0:d}, zuletzt geändert {1:g}.", p.Created, p.Updated)
+            + (p.Device is { } d ? string.Format(c, " Letzte Messung mit {0} Zeigegerät(en) bei {1:P0} Bildschirmskalierung.", d.Devices.Count, d.DpiScale) : " Noch keine Messung gespeichert.")
+            + " Gespeichert nur auf diesem Rechner: " + _profiles.FilePath
+            + (_profiles.LoadState == Storage.Profiles.ProfileLoadState.NewerVersion ? " – von einer neueren Version angelegt, wird nicht verändert." : string.Empty);
+        var measurements = _tests
+            .Select(t => (t, Recorded: _profiles.Recorded(t.Key), Result: TestResults.Build(t.Key, _profiles.Session(t.Key), t.Runner.Thresholds)))
+            .Where(x => x.Recorded is not null)
+            .Select(x => string.Format(c, "{0}: Note {1} – gemessen {2:g}", x.t.Title, x.Result.GradeText, x.Recorded))
+            .ToArray();
+        string TestName(string key) => _tests.FirstOrDefault(t => t.Key == key)?.Title ?? key;
+        var history = p.History.Reverse().Select(e => new HistoryLine(
+            string.Format(c, "{0:g} – {1}", e.Date, e.Kind),
+            [.. e.Changes, .. e.Grades.Select(g => string.Format(c, "{0}: {1} → {2}", TestName(g.Test), g.Before?.ToString("0.0", c) ?? "–", g.After?.ToString("0.0", c) ?? "–"))])).ToArray();
+        ProfilePage? page = null;
+        page = new ProfilePage(
+            summary,
+            measurements,
+            history,
+            new RelayCommand(() =>
+            {
+                if (_chooseFolder() is { } folder)
+                {
+                    var path = Profiles.ProfileReportFile.Write(folder, Storage.Profiles.ProfileReport.Markdown(_profiles.Profile, TestName));
+                    page!.StatusText = path is null ? "Der Bericht konnte nicht gespeichert werden." : "Gespeichert: " + path;
+                }
+            }),
+            ResetAll,
+            new RelayCommand(GoHome));
+        CurrentPage = page;
+    }
+
+    /// <summary>
+    /// Alles zurücksetzen (P01): Windows-Originalwerte, Anpassung und Autostart aus, Messungen, Verlauf und A/B-Protokoll
+    /// löschen. Oberflächeneinstellungen (Theme, Einführung) bleiben.
+    /// </summary>
+    private void ResetAll()
+    {
+        _abRestore = null;
+        _agent.TurnOff();
+        var error = _mouseSettings.HasBackup ? _mouseSettings.Restore() : null;
+        foreach (var test in _tests)
+        {
+            test.Runner.ClearResults();
+        }
+
+        var deleted = _profiles.Reset() & AbLogStore.Default.Delete();
+        _homeStatus = error ?? (deleted
+            ? "Alles zurückgesetzt: ursprüngliche Windows-Einstellungen, Anpassung aus, Messungen und Verlauf gelöscht."
+            : "Zurückgesetzt, aber gespeicherte Daten konnten nicht vollständig gelöscht werden.");
+        GoHome();
+    }
 
     private void CompleteIntro()
     {

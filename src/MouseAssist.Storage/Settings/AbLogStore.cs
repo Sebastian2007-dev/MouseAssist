@@ -35,6 +35,20 @@ public sealed class AbLogStore(string path)
         }
     }
 
+    /// <returns>false, wenn die Datei nicht gelöscht werden konnte.</returns>
+    public bool Delete()
+    {
+        try
+        {
+            File.Delete(path);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     public IReadOnlyList<AbLogEntry> Load()
     {
         try
