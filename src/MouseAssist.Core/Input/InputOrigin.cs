@@ -14,4 +14,10 @@ public enum InputOrigin
 
     /// <summary>Synthetisch für Tests oder Replay erzeugt; erreicht nie das Betriebssystem.</summary>
     Synthetic,
+
+    /// <summary>
+    /// Herkunft nicht feststellbar, z. B. bei Fensterereignissen ohne Hook-Flags.
+    /// Darf nicht wie <see cref="Physical"/> behandelt werden, wenn die Unterscheidung relevant ist.
+    /// </summary>
+    Unknown,
 }

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository status
 
-"Adaptive Mouse Assistance": a local Windows app that measures a person's individual mouse-handling problems (slipping clicks, accidental drags, failed double-clicks, accidental renames in Explorer) and offers validated, reversible assistance. The German planning documents are the spec. Implemented so far: solution skeleton (D01) and the Core time/event model (D02). Track progress by ticking items in `BACKLOG.md`.
+"Adaptive Mouse Assistance": a local Windows app that measures a person's individual mouse-handling problems (slipping clicks, accidental drags, failed double-clicks, accidental renames in Explorer) and offers validated, reversible assistance. The German planning documents are the spec. Implemented so far: solution skeleton (D01), Core time/event model (D02), window-local event recorder (D03). Track progress by ticking items in `BACKLOG.md`.
 
 All docs and code comments are written in German; keep new or edited documentation in German and in the same terse style.
 
@@ -45,6 +45,8 @@ C#/.NET 10 LTS, WPF, MVVM; no kernel driver in the MVP. Projects (`src/`, `tests
 Data flow: Windows adapter → (measurement/diagnostics) and (gesture state machine → filter policy → Windows output); calibration produces profiles/recommendations that configure the filter policy; UI/tray and emergency-off control it.
 
 Core input model (`MouseAssist.Core.Time`, `MouseAssist.Core.Input`): all timing uses `MonotonicTimestamp` (100-ns ticks, obtained via `TimeProvider`, never wall-clock). `InputEvent` is created only through its factories, which enforce that `PressedButtons` (state *after* the event) is consistent with Down/Up. `ScreenPoint.IsWithin` is the exact, boundary-inclusive check to use for tolerances. Tests build event sequences with `Input.Synthetic.InputSequenceBuilder` (deterministic time, consistency-checked; `AppendRaw` for deliberately broken sequences).
+
+Recording: `Core.Recording.InputRecorder` is opt-in (off until `Start`), bounded (stops at capacity), thread-safe, and keeps Down/Up consistent via `Core.Input.ButtonStateTracker` — inconsistent reports are discarded and counted, never thrown. The App's recorder window (`MainWindow` + `Recording/RecorderViewModel`) feeds it only from its own test surface (WPF mouse events + mouse capture during a press, no hook); those events get `InputOrigin.Unknown` because WPF can't tell physical from injected, and stylus/touch-promoted events are skipped. App code-behind only translates WPF events (coordinates via `PointToScreen`, physical pixels thanks to PerMonitorV2 in `app.manifest`); logic belongs in Core. ViewModels use the minimal `App.Infrastructure` helpers (no MVVM framework).
 
 Gesture state machine: Idle → PressedCandidate → Dragging or Released → Idle. Suppressed small movements must never be replayed later as a jump; every Up must stay consistent with its Down.
 
