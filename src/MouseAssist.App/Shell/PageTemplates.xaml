@@ -464,6 +464,8 @@
                                                 <TextBlock Text="{Binding Candidate.ValueText}" Style="{StaticResource Text.Body}" FontWeight="SemiBold" Foreground="{DynamicResource App.Accent}" />
                                             </Border>
                                             <TextBlock Text="{Binding Candidate.Reason}" Style="{StaticResource Text.Subtle}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Prediction}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                                       Visibility="{Binding HasPrediction, Converter={StaticResource BoolToVisibility}}" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>

@@ -166,6 +166,11 @@ internal sealed class AssistItem(AssistCandidate candidate, Action selectionChan
 
     public AssistCandidate Candidate => candidate;
 
+    /// <summary>Nachrechnung mit den eigenen Versuchen (A11); null, wenn nicht möglich.</summary>
+    public string? Prediction { get; set; }
+
+    public bool HasPrediction => Prediction is not null;
+
     public bool IsSelected
     {
         get => _isSelected;

@@ -286,6 +286,28 @@ internal sealed class ShellViewModel : ObservableObject
         return string.Join(", ", parts);
     }
 
+    /// <summary>
+    /// Nachrechnung eines Bausteins mit den aufgezeichneten Versuchen (A11). Nur ohne aktive Anpassung – sonst
+    /// enthielten die Aufzeichnungen deren Wirkung schon.
+    /// </summary>
+    private IReadOnlyList<PredictionLine> Predict(AssistCandidate candidate)
+    {
+        if (_agent.Profile.IsActive)
+        {
+            return [];
+        }
+
+        var profile = candidate.ApplyTo(AssistProfile.Off with { Enabled = true });
+        var lines = _tests
+            .Where(t => candidate.RecheckTests.Contains(t.Key))
+            .Select(t => (Measured: t.Runner.CreateSessionReport()?.Trials, Replayed: t.Runner.PredictSessionReport(profile)?.Trials, t.Key))
+            .Where(x => x.Measured is { Count: > 0 } && x.Replayed is not null)
+            .Select(x => OfflinePrediction.Describe(x.Key, x.Measured!, x.Replayed!))
+            .OfType<PredictionLine>()
+            .ToArray();
+        return lines;
+    }
+
     /// <summary>Vorschläge aus allen bisherigen Ergebnissen; ohne Bestätigung wird nichts geändert.</summary>
     private void ShowImprovements() => ShowImprovements([], [], string.Empty);
 
@@ -310,6 +332,24 @@ internal sealed class ShellViewModel : ObservableObject
         {
             StatusText = status,
         };
+        foreach (var item in page.AssistItems)
+        {
+            var lines = Predict(item.Candidate);
+            if (lines.Count == 0)
+            {
+                continue;
+            }
+
+            var worseOnly = lines.Any(OfflinePrediction.IsWorse) && !lines.Any(OfflinePrediction.IsBetter);
+            item.Prediction = "Nachgerechnet mit Ihren Versuchen (ohne Gewöhnung, nur eine Schätzung): "
+                + string.Join(" · ", lines.Select(l => l.Text))
+                + (worseOnly ? ". Danach eher schlechter – deshalb nicht vorausgewählt." : string.Empty);
+            if (worseOnly)
+            {
+                item.IsSelected = false;
+            }
+        }
+
         CurrentPage = page;
     }
 

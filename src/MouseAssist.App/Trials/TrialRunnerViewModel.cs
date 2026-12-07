@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using MouseAssist.App.Infrastructure;
 using MouseAssist.App.Input;
+using MouseAssist.Core.Assist;
 using MouseAssist.Core.Input;
 using MouseAssist.Core.Recording;
 using MouseAssist.Core.Time;
@@ -40,6 +41,9 @@ internal interface ITestRunner : ITrialRunner, IReportSource
 {
     /// <summary>Windows-Schwellen, mit denen die letzte Sitzung bewertet wurde.</summary>
     GestureThresholds Thresholds { get; }
+
+    /// <summary>Letzte Sitzung so nachgerechnet, als wäre <paramref name="profile"/> aktiv gewesen (A11).</summary>
+    SessionReport? PredictSessionReport(AssistProfile profile);
 }
 
 /// <summary>
@@ -131,6 +135,10 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
 
     /// <summary>Letzte bekannte Zeigerposition auf der Fläche (auch außerhalb eines Versuchs).</summary>
     protected ScreenPoint? LastPointerPosition { get; private set; }
+
+    public SessionReport? PredictSessionReport(AssistProfile profile) =>
+        Session is null ? null : new SessionReport(TaskGroup, _seed, Session.State.ToString(), Session.TotalTrials,
+            ToRows(TrialReplay.Reevaluate(Session.Results, Session.Protocol, events => AssistReplay.Run(events, profile))));
 
     public SessionReport? CreateSessionReport() =>
         Session is null ? null : new SessionReport(TaskGroup, _seed, Session.State.ToString(), Session.TotalTrials, ToRows(Session.Results));
