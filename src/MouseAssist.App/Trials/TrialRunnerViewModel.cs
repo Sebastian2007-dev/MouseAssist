@@ -5,6 +5,7 @@ using MouseAssist.App.Input;
 using MouseAssist.Core.Input;
 using MouseAssist.Core.Recording;
 using MouseAssist.Core.Time;
+using MouseAssist.Diagnostics.Reporting;
 using MouseAssist.Diagnostics.Trials;
 
 namespace MouseAssist.App.Trials;
@@ -18,12 +19,22 @@ internal interface ITrialRunner : IMouseInputSink
     void Tick();
 }
 
+/// <summary>Liefert die Ergebnisse einer Aufgabenbatterie für Auswertung und Export.</summary>
+internal interface IReportSource
+{
+    /// <summary>Nach Abschluss oder Abbruch einer Sitzung.</summary>
+    event EventHandler? ResultsChanged;
+
+    /// <summary>Aktuelle bzw. letzte Sitzung; null, wenn noch keine gestartet wurde.</summary>
+    SessionReport? CreateSessionReport();
+}
+
 /// <summary>
 /// Gemeinsamer Ablauf aller Aufgabenbatterien: Start, Pause, Überspringen, Abbruch, Ereignisweiterleitung und
 /// Zusammenfassung. Ablauf und Bewertung liegen in <see cref="TrialSession{TSpec, TLayout, TEvaluation}"/>;
 /// abgeleitete Klassen platzieren nur die Ziele und stellen den Zustand dar.
 /// </summary>
-internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : ObservableObject, ITrialRunner
+internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : ObservableObject, ITrialRunner, IReportSource
     where TSpec : class, ITrialSpec
     where TEvaluation : class
 {
@@ -58,6 +69,8 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
             thresholds.DragHeight);
     }
 
+    public event EventHandler? ResultsChanged;
+
     public ITargetSurface? Surface { get; set; }
 
     public string StartLabel { get; }
@@ -85,6 +98,9 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
     protected TrialSession<TSpec, TLayout, TEvaluation>? Session { get; private set; }
 
     private bool IsActive => Session?.State is TrialSessionState.Running or TrialSessionState.Paused;
+
+    public SessionReport? CreateSessionReport() =>
+        Session is null ? null : new SessionReport(TaskGroup, _seed, Session.State.ToString(), Session.TotalTrials, ToRows(Session.Results));
 
     public void OnMove(ScreenPoint position) => Forward(_recorder.RecordMove(Now(), position, InputOrigin.Unknown));
 
@@ -120,7 +136,12 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
         AdvanceOrFinish();
     }
 
+    /// <summary>Stabiler Gruppenname im Export („clicks“, „drag“, „explorer“).</summary>
+    protected abstract string TaskGroup { get; }
+
     protected abstract TrialSession<TSpec, TLayout, TEvaluation> CreateSession(int seed);
+
+    protected abstract IReadOnlyList<TrialResultRow> ToRows(IReadOnlyList<TrialRecord<TSpec, TLayout, TEvaluation>> results);
 
     /// <summary>Zeigt die Aufgabe an und liefert ihre Platzierung in Bildschirmpixeln.</summary>
     protected abstract TLayout PresentTrial(TSpec spec, ITargetSurface surface);
@@ -275,6 +296,7 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
         }
 
         RefreshCommands();
+        ResultsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void RefreshCommands()

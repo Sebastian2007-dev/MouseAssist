@@ -8,8 +8,8 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 - [x] D03 Lokaler Ereignisrekorder in Testfenster; keine globale Aufzeichnung standardmäßig.
 - [x] D04 Einzelklick- und Doppelklick-Aufgaben, erwartete Aktionen festlegen.
 - [x] D05 Drag- und Explorer-Simulation mit Dummy-Dateien.
-- [ ] D06 Statistische Auswertung inkl. Perzentile und Datenexport.
-- [ ] D07 Pilot durchführen, offene Probleme ergänzen; Baseline dokumentieren.
+- [x] D06 Statistische Auswertung inkl. Perzentile und Datenexport.
+- [ ] D07 Pilot durchführen, offene Probleme ergänzen; Baseline dokumentieren. (Vorbereitet: [PILOT.md](PILOT.md), Pilotangaben und Baseline-Export in der App; Durchführung offen.)
 
 ## Epic 1 – Native Einstellungen
 - [ ] W01 Native Einstellungen lesen und sichern.

@@ -1,6 +1,7 @@
 using MouseAssist.App.Trials;
 using MouseAssist.Core.Input;
 using MouseAssist.Diagnostics.Clicks;
+using MouseAssist.Diagnostics.Reporting;
 using MouseAssist.Diagnostics.Trials;
 
 namespace MouseAssist.App.ClickTasks;
@@ -24,6 +25,11 @@ internal sealed class ClickTasksViewModel(TimeProvider timeProvider, GestureThre
     public double TargetSize { get => _targetSize; private set => SetProperty(ref _targetSize, value); }
 
     public bool IsFolderTarget { get => _isFolderTarget; private set => SetProperty(ref _isFolderTarget, value); }
+
+    protected override string TaskGroup => "clicks";
+
+    protected override IReadOnlyList<TrialResultRow> ToRows(IReadOnlyList<TrialRecord<ClickTrialSpec, ScreenRect, ClickTrialEvaluation>> results) =>
+        TrialRows.FromClicks(results);
 
     protected override TrialSession<ClickTrialSpec, ScreenRect, ClickTrialEvaluation> CreateSession(int seed) =>
         new(ClickBatteryPlanner.Create(new ClickBatteryOptions(), seed), new ClickTrialProtocol(Thresholds, SettleTime));

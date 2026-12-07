@@ -1,0 +1,74 @@
+<UserControl x:Class="MouseAssist.App.Reporting.ReportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style TargetType="TextBox">
+            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+        <Style TargetType="Label">
+            <Setter Property="Padding" Value="0,0,0,2" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,16,0">
+            <StackPanel>
+                <TextBlock Text="Pilotangaben" FontWeight="SemiBold" FontSize="18" Margin="0,0,0,4" />
+                <TextBlock TextWrapping="Wrap" Foreground="#FF4A5868" Margin="0,0,0,12"
+                           Text="Alle Angaben sind freiwillig. Keine Namen eintragen, nur eine pseudonyme Test-ID. Keine Diagnosen." />
+
+                <Label Content="_Test-ID (z. B. P01)" Target="{Binding ElementName=TestIdBox}" />
+                <TextBox x:Name="TestIdBox" Text="{Binding TestId, UpdateSourceTrigger=PropertyChanged}" />
+
+                <Label Content="_Bedingung (A = bestehende Einstellungen)" Target="{Binding ElementName=ConditionBox}" />
+                <TextBox x:Name="ConditionBox" Text="{Binding Condition, UpdateSourceTrigger=PropertyChanged}" />
+
+                <Label Content="_Maus / Eingabegerät" Target="{Binding ElementName=MouseBox}" />
+                <TextBox x:Name="MouseBox" Text="{Binding MouseDevice, UpdateSourceTrigger=PropertyChanged}" />
+
+                <Label Content="Bildschirm und _Skalierung" Target="{Binding ElementName=DisplayBox}" />
+                <TextBox x:Name="DisplayBox" Text="{Binding DisplaySetup, UpdateSourceTrigger=PropertyChanged}" />
+
+                <Label Content="_Dominante Hand (freiwillig)" Target="{Binding ElementName=HandBox}" />
+                <TextBox x:Name="HandBox" Text="{Binding DominantHand, UpdateSourceTrigger=PropertyChanged}" />
+
+                <Label Content="Subjektive Sch_wierigkeiten" Target="{Binding ElementName=DifficultiesBox}" />
+                <TextBox x:Name="DifficultiesBox" Text="{Binding ReportedDifficulties, UpdateSourceTrigger=PropertyChanged}"
+                         TextWrapping="Wrap" AcceptsReturn="True" MinHeight="60" />
+
+                <Label Content="A_nstrengung (1 = sehr gering … 5 = sehr hoch)" Target="{Binding ElementName=EffortBox}" />
+                <ComboBox x:Name="EffortBox" ItemsSource="{Binding RatingOptions}" SelectedItem="{Binding Effort}" Margin="0,0,0,10" />
+
+                <Label Content="_Zufriedenheit (1 = sehr unzufrieden … 5 = sehr zufrieden)" Target="{Binding ElementName=SatisfactionBox}" />
+                <ComboBox x:Name="SatisfactionBox" ItemsSource="{Binding RatingOptions}" SelectedItem="{Binding Satisfaction}" Margin="0,0,0,10" />
+
+                <Label Content="Anm_erkungen" Target="{Binding ElementName=NotesBox}" />
+                <TextBox x:Name="NotesBox" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
+                         TextWrapping="Wrap" AcceptsReturn="True" MinHeight="60" />
+
+                <CheckBox Content="_Rohereignisse (Mauspositionen und Tasten) mit exportieren"
+                          IsChecked="{Binding IncludeRawEvents}" Margin="0,4,0,12" />
+
+                <Button Content="E_xportieren …" Command="{Binding ExportCommand}" HorizontalAlignment="Left" />
+                <TextBlock TextWrapping="Wrap" Foreground="#FF4A5868" Margin="0,8,0,0"
+                           Text="Schreibt JSON (vollständig), CSV (je Versuch) und einen Baseline-Bericht (Markdown) in einen gewählten Ordner. Nichts wird automatisch gespeichert oder versendet." />
+            </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel Grid.Column="1">
+            <TextBlock DockPanel.Dock="Top" Text="Auswertung" FontWeight="SemiBold" FontSize="18" Margin="0,0,0,4" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding StatusText}" TextWrapping="Wrap" Margin="0,0,0,8"
+                       AutomationProperties.LiveSetting="Polite" />
+            <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="#FF4A5868" Margin="0,0,0,8"
+                       Text="Gültige Versuche ohne Übung; Messwerte über alle gültigen Versuche. Bei wenigen Versuchen sind P90/P95 nur grobe Hinweise. Keine Diagnose." />
+            <ListBox ItemsSource="{Binding PreviewLines}" FontFamily="Consolas" FontSize="14"
+                     AutomationProperties.Name="Auswertung je Aufgabe" />
+        </DockPanel>
+    </Grid>
+</UserControl>

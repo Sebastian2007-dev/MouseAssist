@@ -5,6 +5,7 @@
         xmlns:clicks="clr-namespace:MouseAssist.App.ClickTasks"
         xmlns:drag="clr-namespace:MouseAssist.App.Drag"
         xmlns:explorer="clr-namespace:MouseAssist.App.ExplorerTasks"
+        xmlns:reporting="clr-namespace:MouseAssist.App.Reporting"
         Title="MouseAssist – Diagnose"
         Height="860" Width="1150" MinHeight="600" MinWidth="760"
         FontSize="16">
@@ -25,6 +26,9 @@
         </TabItem>
         <TabItem Header="E_xplorer-Simulation">
             <explorer:ExplorerTasksView x:Name="ExplorerTasks" />
+        </TabItem>
+        <TabItem Header="_Auswertung und Export">
+            <reporting:ReportView x:Name="Report" />
         </TabItem>
         <TabItem Header="_Ereignisrekorder">
             <recording:RecorderView x:Name="Recorder" />

@@ -1,7 +1,7 @@
 # Test- und Kalibrierungskonzept
 
 ## 1. Pilot
-Mit Einwilligung zunächst ein bis drei freiwillige Personen testen; Ergebnisse sind individuell, nicht repräsentativ. Vor Beginn Mausmodell, Zeigeroptionen, DPI, Bildschirm, dominante Hand (freiwillig) und subjektive Schwierigkeiten dokumentieren. Keine Diagnosen erheben. Alle Aufgaben in einer isolierten Testoberfläche, keine echten Dateien.
+Mit Einwilligung zunächst ein bis drei freiwillige Personen testen; Ergebnisse sind individuell, nicht repräsentativ. Vor Beginn Mausmodell, Zeigeroptionen, DPI, Bildschirm, dominante Hand (freiwillig) und subjektive Schwierigkeiten dokumentieren. Keine Diagnosen erheben. Alle Aufgaben in einer isolierten Testoberfläche, keine echten Dateien. Durchführung und Baseline: [PILOT.md](PILOT.md).
 
 ## 2. Testbatterie
 | Aufgabe | Vorgeschlagene Wiederholungen | Primärer Messwert |

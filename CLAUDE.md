@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository status
 
-"Adaptive Mouse Assistance": a local Windows app that measures a person's individual mouse-handling problems (slipping clicks, accidental drags, failed double-clicks, accidental renames in Explorer) and offers validated, reversible assistance. The German planning documents are the spec. Implemented so far: solution skeleton (D01), Core time/event model (D02), window-local event recorder (D03), single/double/separate click tasks (D04), drag task and Explorer simulation with dummy items (D05). Track progress by ticking items in `BACKLOG.md`.
+"Adaptive Mouse Assistance": a local Windows app that measures a person's individual mouse-handling problems (slipping clicks, accidental drags, failed double-clicks, accidental renames in Explorer) and offers validated, reversible assistance. The German planning documents are the spec. Implemented so far: solution skeleton (D01), Core time/event model (D02), window-local event recorder (D03), single/double/separate click tasks (D04), drag task and Explorer simulation with dummy items (D05), statistics and export (D06). D07 (pilot) is prepared in `PILOT.md` but needs real participants; don't tick it without a documented run. Track progress by ticking items in `BACKLOG.md`.
 
 All docs and code comments are written in German; keep new or edited documentation in German and in the same terse style.
 
@@ -26,6 +26,7 @@ dotnet run --project src/MouseAssist.App
 - `SOFTWAREPLAN.md` – the source of truth: requirements (F01–F10), architecture, filter design, data model, safety rules, roadmap phases 0–5.
 - `BACKLOG.md` – work packages with IDs (D01…, W01…, A01…, P01…, R01…) and the Definition of Done. Reference these IDs in commits/issues.
 - `PROBLEMKATALOG.md` – problems P01–P14 with evidence status (E = studied in sources, H = project hypothesis).
+- `PILOT.md` – pilot procedure, consent text, known gaps, baseline table (D07).
 - `TESTKONZEPT.md` – pilot test battery, metric definitions (e.g. click drift = *max* distance from Down position until Up, not end distance), A/B design, automated test groups.
 - `FORSCHUNG.md` + `studies/S01–S07` – study notes; paraphrased abstracts, not a systematic review. Study IDs (S03 etc.) are cited from other docs.
 
@@ -50,7 +51,9 @@ Recording: `Core.Recording.InputRecorder` is opt-in (off until `Start`), bounded
 
 Diagnostic tasks (`Diagnostics.*`): Windows' double-click/drag rules are modelled as `Core.Input.GestureThresholds` (read live via `Windows.Settings.SystemGestureThresholds`, read-only) and passed in, so recorded trials can be re-evaluated with candidate settings. Every task plugs into the generic `Diagnostics.Trials` layer: `TrialSession<TSpec,TLayout,TEvaluation>` (UI-free state machine: BeginTrial/Record/Tick/Skip/Pause/Abort) driven by an `ITrialProtocol` (completion + evaluation), and `TaskSummary` (practice excluded, skips separate). Each task has a seeded, reproducible planner. Clicks: `ButtonPressExtractor` → `ClickTrialEvaluator` (one outcome per trial by fixed check order, plus raw metrics). Drag: `DragTrialEvaluator` (start delay, duration, drop deviation). Explorer: `ExplorerSimulator` replays events against a fake list with Explorer semantics (click on an already selected item starts rename after DoubleClickTime unless a double-click follows; double-click opens; drag onto a folder moves; right click only selects) and `ExplorerTrialEvaluator` classifies unintended open/rename/move; items are fixed dummy names, never real files.
 
-App side: task tabs derive from `Trials.TrialRunnerViewModel<…>` (commands, instruction/progress/summary texts, `Tick` polling) and attach via `TrialRunnerViewSupport.Attach(view, canvas)`; subclasses only place targets (DIPs → screen px via `ITargetSurface`) and render live state (the Explorer view re-derives selection/drag/rename from the simulator after each event).
+Reporting (`Diagnostics.Statistics`, `Diagnostics.Reporting`): `TrialRows` flattens every task into `TrialResultRow` (stable `TaskKeys`/`MetricKeys` strings, named conditions/metrics, missing values omitted, never 0); `TaskStatistics.Compute` gives per-task counts and `Distribution` (median/P90/P95, Hyndman-Fan type 7 = Excel PERCENTILE.INC) over valid trials. `DiagnosticReport` (+ `PilotInfo`, `ReportEnvironment`) is written by `ReportJsonWriter` (schema-versioned; times relative to session/trial start; raw events opt-in), `ReportCsvWriter` (RFC 4180, invariant) and `BaselineReportWriter` (German Markdown per TESTKONZEPT §6). Writers take streams/TextWriters; file I/O only in the App. Bump `SchemaVersion` and keep keys stable when changing the export.
+
+App side: task tabs derive from `Trials.TrialRunnerViewModel<…>` (commands, instruction/progress/summary texts, `Tick` polling) and attach via `TrialRunnerViewSupport.Attach(view, canvas)`; they also implement `IReportSource` for the "Auswertung und Export" tab (`Reporting/ReportViewModel`, export only on explicit click into a user-chosen folder); subclasses only place targets (DIPs → screen px via `ITargetSurface`) and render live state (the Explorer view re-derives selection/drag/rename from the simulator after each event).
 
 Gesture state machine: Idle → PressedCandidate → Dragging or Released → Idle. Suppressed small movements must never be replayed later as a jump; every Up must stay consistent with its Down.
 

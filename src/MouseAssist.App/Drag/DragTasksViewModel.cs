@@ -3,6 +3,7 @@ using MouseAssist.Core.Input;
 using MouseAssist.Core.Time;
 using MouseAssist.Diagnostics.Clicks;
 using MouseAssist.Diagnostics.Drag;
+using MouseAssist.Diagnostics.Reporting;
 using MouseAssist.Diagnostics.Trials;
 
 namespace MouseAssist.App.Drag;
@@ -40,6 +41,11 @@ internal sealed class DragTasksViewModel(TimeProvider timeProvider, GestureThres
     public double ZoneSize { get => _zoneSize; private set => SetProperty(ref _zoneSize, value); }
 
     public bool IsZoneHighlighted { get => _isZoneHighlighted; private set => SetProperty(ref _isZoneHighlighted, value); }
+
+    protected override string TaskGroup => "drag";
+
+    protected override IReadOnlyList<TrialResultRow> ToRows(IReadOnlyList<TrialRecord<DragTrialSpec, DragTrialLayout, DragTrialEvaluation>> results) =>
+        TrialRows.FromDrag(results);
 
     protected override TrialSession<DragTrialSpec, DragTrialLayout, DragTrialEvaluation> CreateSession(int seed) =>
         new(DragBatteryPlanner.Create(new DragBatteryOptions(), seed), new DragTrialProtocol(Thresholds, SettleTime));

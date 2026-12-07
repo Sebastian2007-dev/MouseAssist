@@ -3,6 +3,7 @@ using MouseAssist.App.Trials;
 using MouseAssist.Core.Input;
 using MouseAssist.Core.Time;
 using MouseAssist.Diagnostics.Explorer;
+using MouseAssist.Diagnostics.Reporting;
 using MouseAssist.Diagnostics.Trials;
 
 namespace MouseAssist.App.ExplorerTasks;
@@ -53,6 +54,11 @@ internal sealed class ExplorerTasksViewModel(TimeProvider timeProvider, GestureT
     public double GhostTop { get => _ghostTop; private set => SetProperty(ref _ghostTop, value); }
 
     public string GhostText { get => _ghostText; private set => SetProperty(ref _ghostText, value); }
+
+    protected override string TaskGroup => "explorer";
+
+    protected override IReadOnlyList<TrialResultRow> ToRows(IReadOnlyList<TrialRecord<ExplorerTrialSpec, ExplorerLayout, ExplorerTrialEvaluation>> results) =>
+        TrialRows.FromExplorer(results);
 
     protected override TrialSession<ExplorerTrialSpec, ExplorerLayout, ExplorerTrialEvaluation> CreateSession(int seed)
     {
