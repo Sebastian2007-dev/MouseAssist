@@ -27,7 +27,7 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 - [ ] A03 Klickstabilisierung mit Distanz-/Zeitgrenze.
 - [ ] A04 Drag-Freigabe und konsistente Ereignispaare.
 - [x] A05 Eigene synthetische Eingaben markieren; Rekursion verhindern. (dwExtraInfo-Marke, fremde Injektionen unverändert.)
-- [ ] A06 Tray-Pause, Notfall-Hotkey, fail-open und Kompatibilitätstests. (Hotkey Strg+Alt+Umschalt+M mit Ton, fail-open bei Ausnahme/Überlast vorhanden; Tray bewusst weggelassen – Nutzer will keine UI; Kompatibilitätstests offen.)
+- [ ] A06 Tray-Pause, Notfall-Hotkey, fail-open und Kompatibilitätstests. (Hotkey Strg+Alt+Umschalt+M mit Ton, fail-open bei Ausnahme/Überlast und bei blockierter Injektion (UIPI, Fenster mit Adminrechten) vorhanden, letzteres ungeprüft; Tray bewusst weggelassen – Nutzer will keine UI; Kompatibilitätstests offen.)
 - [ ] A07 A/B-Pilot; Filter nur nach erfolgreicher Validierung freigeben.
 - [x] A08 Hintergrunddienst als eigener Prozess ohne Fenster: Autostart (HKCU Run), bestätigtes Profil laden, Notaus per Hotkey. (Statt Named Pipe: Profil-/Statusdatei, benannter Mutex und Stop-Ereignis.)
 - [ ] A10 (experimentell umgesetzt, nicht vorausgewählt) Präzisionsbremse (vgl. R03): bei langsamer Korrekturbewegung nahe dem Bewegungsende Verstärkung senken; gegen Overshoot und seitliches Danebenliegen. Gegenaufgabe: schnelles Zielen, Zeichnen.

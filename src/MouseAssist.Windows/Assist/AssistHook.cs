@@ -23,6 +23,14 @@ public sealed unsafe class AssistHook : IDisposable
 
     public const int MaxSlowCalls = 10;
 
+    /// <summary>
+    /// So viele eigene Bewegungen ohne Rückmeldung gelten als blockiert (UIPI: Fenster mit höheren Rechten im
+    /// Vordergrund). Dann wird <see cref="BlockedBypassMs"/> lang unverändert durchgereicht, damit der Zeiger nie hängt.
+    /// </summary>
+    public const int MaxPendingInjections = 8;
+
+    public const uint BlockedBypassMs = 1000;
+
     private delegate nint HookProc(int nCode, nint wParam, nint lParam);
 
     private readonly HookProc _proc;
@@ -34,6 +42,7 @@ public sealed unsafe class AssistHook : IDisposable
     private int _pendingInjections;
     private POINT _pendingTarget;
     private int _slowCalls;
+    private uint? _bypassUntil;
 
     /// <param name="shapeForeignInjected">Nur für automatische Prüfungen: auch fremde injizierte Bewegungen formen.</param>
     public AssistHook(bool shapeForeignInjected = false)
@@ -48,6 +57,9 @@ public sealed unsafe class AssistHook : IDisposable
     public bool HasFailed => _failed;
 
     public string? FailureReason { get; private set; }
+
+    /// <summary>Wie oft eigene Eingaben blockiert waren und kurz durchgereicht wurde (Diagnose).</summary>
+    public int BlockedEpisodes { get; private set; }
 
     public bool IsActive => Volatile.Read(ref _shaper) is not null && !_paused && !_failed;
 
@@ -137,6 +149,25 @@ public sealed unsafe class AssistHook : IDisposable
         var shaper = Volatile.Read(ref _shaper);
         if (message != WM_MOUSEMOVE || shaper is null || _paused || _failed || !GetCursorPos(out var cursor))
         {
+            return false;
+        }
+
+        if (_bypassUntil is { } until)
+        {
+            if (unchecked((int)(info->Time - until)) < 0)
+            {
+                return false;
+            }
+
+            _bypassUntil = null;
+        }
+
+        if (_pendingInjections >= MaxPendingInjections)
+        {
+            // Eigene Eingaben kommen nicht an: durchreichen statt den Zeiger festzuhalten.
+            _pendingInjections = 0;
+            _bypassUntil = info->Time + BlockedBypassMs;
+            BlockedEpisodes++;
             return false;
         }
 
