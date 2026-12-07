@@ -27,6 +27,9 @@ internal sealed class ShellViewModel : ObservableObject
     private readonly MouseSettingsService _mouseSettings;
     private readonly AgentController _agent;
     private string _homeStatus = string.Empty;
+
+    /// <summary>Stellt nach einem abgebrochenen A/B-Vergleich den Stand B (aktuell) wieder her.</summary>
+    private Action? _abRestore;
     private AppSettings _settings;
     private List<(Func<PageViewModel> Create, int Step)> _flow = [];
     private int _flowIndex;
@@ -221,6 +224,7 @@ internal sealed class ShellViewModel : ObservableObject
 
     private void GoHome()
     {
+        FinishAb();
         _flow = [];
         IsGuided = false;
         Steps.Mark(-1);
@@ -235,8 +239,124 @@ internal sealed class ShellViewModel : ObservableObject
             _mouseSettings.HasBackup,
             _homeStatus,
             AssistText(),
-            new RelayCommand(() => { _agent.TurnOff(); _homeStatus = "Die individuelle Mausanpassung ist ausgeschaltet."; GoHome(); }));
+            new RelayCommand(() => { _agent.TurnOff(); _homeStatus = "Die individuelle Mausanpassung ist ausgeschaltet."; GoHome(); }),
+            new RelayCommand(StartAbComparison),
+            AbTests().Count > 0);
         _homeStatus = string.Empty;
+    }
+
+    private IReadOnlyList<string> AbTests() => AbPlan.Tests(_mouseSettings.Original, _mouseSettings.Read(), _agent.Profile);
+
+    private void FinishAb()
+    {
+        var restore = _abRestore;
+        _abRestore = null;
+        restore?.Invoke();
+    }
+
+    /// <summary>
+    /// A/B-Vergleich (A07): betroffene Tests in zwei Blöcken, A = Originalwerte ohne Dienst, B = aktueller Stand,
+    /// Reihenfolge abwechselnd. Gewechselt wird beim Einstieg in jeden Block; Ergebnisse werden je Block festgehalten,
+    /// weil jeder Test nur seine letzte Sitzung behält. Abbruch stellt B wieder her.
+    /// </summary>
+    private void StartAbComparison()
+    {
+        var keys = AbTests();
+        var tests = _tests.Where(t => keys.Contains(t.Key)).ToArray();
+        if (tests.Length == 0)
+        {
+            return;
+        }
+
+        var currentSettings = _mouseSettings.Read();
+        var original = _mouseSettings.Original;
+        var profile = _agent.Profile;
+        var aFirst = AbPlan.AFirst(Environment.TickCount);
+        var results = new Dictionary<(string Test, bool A), TestResult>();
+        string? switchError = null;
+
+        void SwitchTo(bool a)
+        {
+            switchError = null;
+            if (original is not null)
+            {
+                switchError = _mouseSettings.SwitchTo(a ? original : currentSettings);
+            }
+
+            if (profile.IsActive)
+            {
+                switchError ??= _agent.Activate(a ? profile with { Enabled = false } : profile);
+            }
+        }
+
+        _abRestore = () => SwitchTo(false);
+        var flow = new List<(Func<PageViewModel>, int)>();
+        bool[] blocks = aFirst ? [true, false] : [false, true];
+        foreach (var (a, block) in blocks.Select((a, i) => (a, i + 1)))
+        {
+            for (var i = 0; i < tests.Length; i++)
+            {
+                var test = tests[i];
+                var first = i == 0;
+                var label = a ? "ohne Anpassung (A)" : "mit Anpassung (B)";
+                var position = string.Format(CultureInfo.CurrentCulture, "Block {0} von 2: {1} – Test {2} von {3}", block, label, i + 1, tests.Length);
+                var last = block == 2 && i == tests.Length - 1;
+                var nextLabel = last ? "Zum Vergleich" : i == tests.Length - 1 ? "Weiter zu Block 2" : "Weiter zum nächsten Test";
+                var condition = a;
+                flow.Add((() =>
+                {
+                    if (first)
+                    {
+                        SwitchTo(condition);
+                    }
+
+                    var intro = new TestIntroPage(test, switchError is null ? position : position + " – " + switchError, new RelayCommand(StartRun), new RelayCommand(() => SkipToAfterTest(test)));
+                    return intro;
+                }, 0));
+                flow.Add((() => new TestRunPage(test), 0));
+                flow.Add((() =>
+                {
+                    var result = TestResults.Build(test.Key, test.Runner.CreateSessionReport(), test.Runner.Thresholds);
+                    results[(test.Key, condition)] = result;
+                    return new TestResultPage(test, result, nextLabel, new RelayCommand(NextOrHome), new RelayCommand(RepeatTest));
+                }, 0));
+            }
+        }
+
+        flow.Add((() =>
+        {
+            FinishAb();
+            var none = TestResults.Build(string.Empty, null, tests[0].Runner.Thresholds);
+            var entries = tests.Select(t => new ComparisonEntry(
+                t, results.GetValueOrDefault((t.Key, true), none), results.GetValueOrDefault((t.Key, false), none), "Ohne (A):", "Mit (B):")).ToArray();
+            var changes = new List<string> { aFirst ? "Reihenfolge: erst ohne (A), dann mit Anpassung (B)" : "Reihenfolge: erst mit Anpassung (B), dann ohne (A)" };
+            changes.AddRange(DescribeChanges(original, currentSettings, profile));
+            var logged = AbLogStore.Default.Append(entries.Select(e => new AbLogEntry(
+                DateTimeOffset.Now, aFirst ? "AB" : "BA", e.Test.Key, e.Before.Grade?.Value, e.After.Grade?.Value, string.Join("; ", changes.Skip(1)))));
+            changes.Add(logged ? "Mitgeschrieben in " + AbLogStore.Default.FilePath : "Konnte nicht mitgeschrieben werden.");
+            return new ComparisonPage(entries, changes, new RelayCommand(() => Keep(profile.IsActive)), new RelayCommand(RestoreAndGoHome), new RelayCommand(ShowImprovements))
+            {
+                Title = "Ohne und mit Anpassung",
+            };
+        }, 0));
+        Run(flow, guided: false);
+    }
+
+    private static IEnumerable<string> DescribeChanges(Core.Settings.MouseSettings? original, Core.Settings.MouseSettings current, AssistProfile profile)
+    {
+        if (original is not null && original != current)
+        {
+            yield return string.Format(
+                CultureInfo.CurrentCulture,
+                "Windows: Doppelklickzeit {0} → {1} ms, Doppelklick-Bereich {2} → {3}, Ziehen ab {4} → {5}, Geschwindigkeit {6} → {7}, Beschleunigung {8} → {9}",
+                original.DoubleClickTimeMs, current.DoubleClickTimeMs, original.DoubleClickWidth, current.DoubleClickWidth, original.DragWidth, current.DragWidth,
+                original.PointerSpeed, current.PointerSpeed, original.EnhancePointerPrecision ? "an" : "aus", current.EnhancePointerPrecision ? "an" : "aus");
+        }
+
+        if (profile.IsActive)
+        {
+            yield return "Individuelle Anpassung: " + Describe(profile);
+        }
     }
 
     /// <summary>Kurzbeschreibung der individuellen Anpassung für die Startseite; leer, wenn aus.</summary>
@@ -451,6 +571,7 @@ internal sealed class ShellViewModel : ObservableObject
     /// <summary>Alles zurück: Windows-Originalwerte und individuelle Anpassung aus.</summary>
     private void RestoreAndGoHome()
     {
+        _abRestore = null;
         var assistWasOn = _agent.Profile.IsActive || _agent.IsRunning;
         _agent.TurnOff();
         _homeStatus = _mouseSettings.HasBackup

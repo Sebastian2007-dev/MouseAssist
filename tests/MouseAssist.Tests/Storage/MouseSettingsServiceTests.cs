@@ -28,6 +28,24 @@ public sealed class MouseSettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public void Switch_for_ab_keeps_backup_in_both_directions()
+    {
+        var access = new FakeAccess(Original);
+        var service = new MouseSettingsService(access, Backup);
+        var tuned = Original with { DoubleClickTimeMs = 300 };
+        Assert.NotNull(service.SwitchTo(Original));   // ohne Sicherung kein A/B
+        Assert.Null(service.Apply(tuned));
+
+        Assert.Null(service.SwitchTo(service.Original!));
+        Assert.Equal(Original, access.Current);
+        Assert.True(service.HasBackup);
+
+        Assert.Null(service.SwitchTo(tuned));
+        Assert.Equal(tuned, access.Current);
+        Assert.Equal(Original, Backup.Load());
+    }
+
+    [Fact]
     public void Failed_apply_puts_previous_values_back_and_keeps_backup()
     {
         var access = new FakeAccess(Original) { FailNext = true };

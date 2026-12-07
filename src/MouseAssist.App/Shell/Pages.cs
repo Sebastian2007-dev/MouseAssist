@@ -96,8 +96,15 @@ internal sealed class HomePage(
     bool settingsChanged,
     string statusText,
     string assistText,
-    ICommand turnOffAssist) : PageViewModel
+    ICommand turnOffAssist,
+    ICommand abCompare,
+    bool canCompare) : PageViewModel
 {
+    /// <summary>A/B-Vergleich (A07): es gibt eine Änderung, die ohne/mit verglichen werden kann.</summary>
+    public bool CanCompare => canCompare;
+
+    public ICommand AbCompareCommand => abCompare;
+
     public IReadOnlyList<SummaryEntry> Tests => tests;
 
     public bool HasAnyResult => tests.Any(t => t.Result.HasData);
@@ -249,7 +256,7 @@ internal sealed class ImprovementsPage : PageViewModel
 }
 
 /// <summary>Vorher/Nachher je nachgetestetem Test.</summary>
-internal sealed record ComparisonEntry(TestDefinition Test, TestResult Before, TestResult After)
+internal sealed record ComparisonEntry(TestDefinition Test, TestResult Before, TestResult After, string BeforeLabel = "Vorher:", string AfterLabel = "Nachher:")
 {
     public string Change => Before.Grade is { } b && After.Grade is { } a
         ? (a.Value - b.Value) switch
@@ -268,6 +275,8 @@ internal sealed record ComparisonEntry(TestDefinition Test, TestResult Before, T
 /// <summary>Ergebnis des Nachtests: behalten, weiter anpassen (bei Verschlechterung erst diese Runde zurücknehmen) oder alles zurücksetzen.</summary>
 internal sealed class ComparisonPage(IReadOnlyList<ComparisonEntry> entries, IReadOnlyList<string> changes, ICommand keep, ICommand restore, ICommand adjust) : PageViewModel
 {
+    public string Title { get; init; } = "Vorher und nachher";
+
     public IReadOnlyList<ComparisonEntry> Entries => entries;
 
     public bool AnyWorse => entries.Any(e => e.IsWorse);

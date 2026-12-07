@@ -539,7 +539,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Style="{StaticResource Page.Root}" MaxWidth="980" Margin="0,16,0,24">
                 <TextBlock Text="VERGLEICH" Style="{StaticResource Text.Overline}" Margin="0,0,0,10" />
-                <TextBlock Text="Vorher und nachher" Style="{StaticResource Text.Display}" />
+                <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Display}" />
                 <ItemsControl ItemsSource="{Binding Changes}" Focusable="False" Margin="0,10,0,18">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -565,10 +565,10 @@
                                     <StackPanel>
                                         <TextBlock Text="{Binding Test.Title}" Style="{StaticResource Text.Subtitle}" />
                                         <TextBlock Style="{StaticResource Text.Subtle}" Margin="0,4,0,0">
-                                            <Run Text="Vorher:" /> <Run Text="{Binding Before.ShortLine, Mode=OneWay}" />
+                                            <Run Text="{Binding BeforeLabel, Mode=OneWay}" /> <Run Text="{Binding Before.ShortLine, Mode=OneWay}" />
                                         </TextBlock>
                                         <TextBlock Style="{StaticResource Text.Subtle}">
-                                            <Run Text="Nachher:" /> <Run Text="{Binding After.ShortLine, Mode=OneWay}" />
+                                            <Run Text="{Binding AfterLabel, Mode=OneWay}" /> <Run Text="{Binding After.ShortLine, Mode=OneWay}" />
                                         </TextBlock>
                                         <TextBlock Text="{Binding Change}" FontWeight="SemiBold" Margin="0,6,0,0">
                                             <TextBlock.Style>
@@ -645,6 +645,19 @@
                         <StackPanel Margin="0,0,16,0">
                             <TextBlock Text="Individuelle Mausanpassung" Style="{StaticResource Text.Subtitle}" />
                             <TextBlock Text="{Binding AssistText}" Style="{StaticResource Text.Subtle}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,14,16"
+                        Visibility="{Binding CanCompare, Converter={StaticResource BoolToVisibility}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="A/B-_Vergleich starten" Command="{Binding AbCompareCommand}" VerticalAlignment="Center" />
+                        <TextBlock Text="&#xE8AB;" Style="{StaticResource Icon}" FontSize="22" Margin="0,2,14,0" VerticalAlignment="Top" />
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Hilft die Anpassung wirklich?" Style="{StaticResource Text.Subtitle}" />
+                            <TextBlock Text="Die betroffenen Tests einmal ohne (A) und einmal mit Anpassung (B), in zufälliger Reihenfolge. Am besten an mehreren Tagen wiederholen; die Ergebnisse werden lokal mitgeschrieben."
+                                       Style="{StaticResource Text.Subtle}" Margin="0,4,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </DockPanel>
                 </Border>

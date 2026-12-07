@@ -15,6 +15,31 @@ public sealed class MouseSettingsService(IMouseSettingsAccess access, MouseSetti
 
     public MouseSettings Read() => access.Read();
 
+    /// <summary>Gesicherte Originalwerte; null, wenn MouseAssist nichts geändert hat.</summary>
+    public MouseSettings? Original => backup.Load();
+
+    /// <summary>
+    /// Wechselt zwischen gesicherten Ständen, ohne die Sicherung zu verändern (A/B-Vergleich). Nur mit vorhandener
+    /// Sicherung, damit ein Abbruch mitten im Vergleich jederzeit vollständig zurückgesetzt werden kann.
+    /// </summary>
+    /// <returns>Fehlermeldung oder null bei Erfolg.</returns>
+    public string? SwitchTo(MouseSettings target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (backup.Load() is null)
+        {
+            return "Es gibt keine gesicherten Einstellungen.";
+        }
+
+        if (!access.Apply(target))
+        {
+            return "Windows hat nicht alle Werte übernommen.";
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+        return null;
+    }
+
     /// <returns>Fehlermeldung oder null bei Erfolg.</returns>
     public string? Apply(MouseSettings target)
     {
