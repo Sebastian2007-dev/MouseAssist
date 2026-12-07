@@ -6,7 +6,7 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 - [x] D01 Solution und Projekte erstellen; Core ohne Windows-Abhängigkeit.
 - [x] D02 Monotone Zeit und typisiertes Ereignismodell; synthetische Events für Tests.
 - [x] D03 Lokaler Ereignisrekorder in Testfenster; keine globale Aufzeichnung standardmäßig.
-- [ ] D04 Einzelklick- und Doppelklick-Aufgaben, erwartete Aktionen festlegen.
+- [x] D04 Einzelklick- und Doppelklick-Aufgaben, erwartete Aktionen festlegen.
 - [ ] D05 Drag- und Explorer-Simulation mit Dummy-Dateien.
 - [ ] D06 Statistische Auswertung inkl. Perzentile und Datenexport.
 - [ ] D07 Pilot durchführen, offene Probleme ergänzen; Baseline dokumentieren.

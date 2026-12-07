@@ -1,0 +1,61 @@
+<UserControl x:Class="MouseAssist.App.ClickTasks.ClickTasksView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+            <Button Content="Klickaufgaben _starten" Command="{Binding StartCommand}" />
+            <Button Content="{Binding PauseResumeLabel}" Command="{Binding PauseResumeCommand}" />
+            <Button Content="Ü_berspringen" Command="{Binding SkipCommand}" />
+            <Button Content="_Abbrechen" Command="{Binding AbortCommand}" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="1" Text="{Binding Instruction}" FontSize="22" FontWeight="SemiBold"
+                   TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.LiveSetting="Assertive" />
+
+        <TextBlock Grid.Row="2" Text="{Binding ProgressText}" Foreground="#FF4A5868" Margin="0,0,0,12" />
+
+        <Border Grid.Row="3" BorderBrush="#FF5A6B7F" BorderThickness="2" CornerRadius="6" ClipToBounds="True">
+            <Canvas x:Name="TaskSurface" Background="#FFF4F7FB"
+                    AutomationProperties.Name="Aufgabenfläche">
+                <Border Canvas.Left="{Binding TargetLeft}" Canvas.Top="{Binding TargetTop}"
+                        Width="{Binding TargetSize}" Height="{Binding TargetSize}"
+                        Visibility="{Binding IsTargetVisible, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.Name="Ziel">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="#FF1F6FD1" />
+                            <Setter Property="CornerRadius" Value="999" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsFolderTarget}" Value="True">
+                                    <Setter Property="Background" Value="#FFE8B33A" />
+                                    <Setter Property="CornerRadius" Value="4" />
+                                    <Setter Property="BorderBrush" Value="#FF9A6E12" />
+                                    <Setter Property="BorderThickness" Value="2" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                </Border>
+            </Canvas>
+        </Border>
+
+        <StackPanel Grid.Row="4" Margin="0,12,0,0">
+            <ItemsControl ItemsSource="{Binding SummaryLines}" Margin="0,0,0,6" />
+            <TextBlock Text="{Binding ThresholdsText}" Foreground="#FF4A5868" FontSize="13" TextWrapping="Wrap" />
+            <TextBlock Foreground="#FF4A5868" FontSize="13" TextWrapping="Wrap"
+                       Text="Lassen Sie sich Zeit – es gibt kein Zeitlimit. Pausieren oder abbrechen ist jederzeit möglich." />
+        </StackPanel>
+    </Grid>
+</UserControl>

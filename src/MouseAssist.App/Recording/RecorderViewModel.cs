@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using MouseAssist.App.Infrastructure;
+using MouseAssist.App.Input;
 using MouseAssist.Core.Input;
 using MouseAssist.Core.Recording;
 using MouseAssist.Core.Time;
@@ -11,7 +12,7 @@ namespace MouseAssist.App.Recording;
 /// Steuert die lokale Aufzeichnung im Testfenster (Backlog D03). Die Ereignisse kommen ausschließlich
 /// aus der Testfläche dieses Fensters; es gibt keinen globalen Hook.
 /// </summary>
-internal sealed class RecorderViewModel : ObservableObject
+internal sealed class RecorderViewModel : ObservableObject, IMouseInputSink
 {
     /// <summary>Anzahl der in der Liste angezeigten letzten Ereignisse; die Aufnahme selbst ist davon unabhängig.</summary>
     public const int MaxVisibleEvents = 200;
