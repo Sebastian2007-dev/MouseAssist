@@ -40,10 +40,11 @@ public static class TaskKeys
     public const string ExplorerOpen = "explorer.open";
     public const string ExplorerMove = "explorer.move";
     public const string ExplorerRename = "explorer.rename";
+    public const string Aim = "aim";
 
     /// <summary>Anzeigereihenfolge.</summary>
     public static IReadOnlyList<string> All { get; } =
-        [SingleClick, DoubleClick, SeparateClicks, Drag, ExplorerOpen, ExplorerMove, ExplorerRename];
+        [SingleClick, DoubleClick, SeparateClicks, Drag, ExplorerOpen, ExplorerMove, ExplorerRename, Aim];
 
     public static string DisplayName(string task) => task switch
     {
@@ -54,6 +55,7 @@ public static class TaskKeys
         ExplorerOpen => "Explorer: Öffnen",
         ExplorerMove => "Explorer: Verschieben",
         ExplorerRename => "Explorer: Umbenennen beginnen",
+        Aim => "Zielen",
         _ => task,
     };
 }
@@ -76,6 +78,21 @@ public static class MetricKeys
     public const string DropOutsideZonePx = "dropOutsideZonePx";
     public const string UnintendedActions = "unintendedActions";
 
+    /// <summary>Erscheinen des Ziels bis Bewegungsbeginn; ohne vorweggenommene Bewegungen.</summary>
+    public const string ReactionTimeMs = "reactionTimeMs";
+
+    public const string MovementTimeMs = "movementTimeMs";
+    public const string ClickErrorPx = "clickErrorPx";
+    public const string PeakSpeedPxPerS = "peakSpeedPxPerS";
+
+    /// <summary>1 = über den hinteren Zielrand hinaus, 0 = nicht; Mittelwert = Overshoot-Quote.</summary>
+    public const string Overshoot = "overshoot";
+
+    /// <summary>Nur bei Overshoot: Strecke über den hinteren Zielrand hinaus.</summary>
+    public const string OvershootPx = "overshootPx";
+
+    public const string TargetEntries = "targetEntries";
+
     public static string DisplayName(string metric) => metric switch
     {
         AcquisitionMs => "Zielerfassungszeit (ms)",
@@ -88,6 +105,13 @@ public static class MetricKeys
         DropDeviationPx => "Ablage-Abweichung zur Zonenmitte (px)",
         DropOutsideZonePx => "Ablage außerhalb der Zone (px)",
         UnintendedActions => "Unbeabsichtigte Aktionen",
+        ReactionTimeMs => "Reaktionszeit (ms)",
+        MovementTimeMs => "Bewegungszeit (ms)",
+        ClickErrorPx => "Abstand Klick–Zielmitte (px)",
+        PeakSpeedPxPerS => "Spitzengeschwindigkeit (px/s)",
+        Overshoot => "Overshoot (Anteil)",
+        OvershootPx => "Overshoot-Strecke (px)",
+        TargetEntries => "Eintritte ins Ziel",
         _ => metric,
     };
 }

@@ -1,0 +1,34 @@
+<!-- Farbpalette dunkel. Schlüssel müssen in Light.xaml identisch vorhanden sein. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="App.Background" Color="#FF14171C" />
+    <SolidColorBrush x:Key="App.Card" Color="#FF1E232B" />
+    <SolidColorBrush x:Key="App.CardAlt" Color="#FF252B35" />
+    <SolidColorBrush x:Key="App.Border" Color="#FF323A46" />
+    <SolidColorBrush x:Key="App.Text" Color="#FFEDF1F7" />
+    <SolidColorBrush x:Key="App.TextSubtle" Color="#FFA3AEBD" />
+    <SolidColorBrush x:Key="App.Accent" Color="#FF5B9BFF" />
+    <SolidColorBrush x:Key="App.AccentSoft" Color="#FF1F2F4D" />
+    <SolidColorBrush x:Key="App.OnAccent" Color="#FF0B1220" />
+    <SolidColorBrush x:Key="App.Good" Color="#FF4ADE80" />
+    <SolidColorBrush x:Key="App.Warn" Color="#FFFBBF24" />
+    <SolidColorBrush x:Key="App.Track" Color="#FF2C333E" />
+
+    <SolidColorBrush x:Key="Task.Surface" Color="#FF181C22" />
+    <SolidColorBrush x:Key="Task.SurfaceBorder" Color="#FF323A46" />
+    <SolidColorBrush x:Key="Task.Target" Color="#FF5B9BFF" />
+    <SolidColorBrush x:Key="Task.TargetRing" Color="#FF2D4F86" />
+    <SolidColorBrush x:Key="Task.Folder" Color="#FFE6A92E" />
+    <SolidColorBrush x:Key="Task.FolderBorder" Color="#FFFFD27A" />
+    <SolidColorBrush x:Key="Task.Zone" Color="#FF16301F" />
+    <SolidColorBrush x:Key="Task.ZoneActive" Color="#FF1F5A35" />
+    <SolidColorBrush x:Key="Task.ZoneBorder" Color="#FF4ADE80" />
+    <SolidColorBrush x:Key="Task.Window" Color="#FF20252D" />
+    <SolidColorBrush x:Key="Task.WindowBorder" Color="#FF3A4350" />
+    <SolidColorBrush x:Key="Task.Selection" Color="#FF233A5E" />
+    <SolidColorBrush x:Key="Task.SelectionBorder" Color="#FF4D7BC4" />
+    <SolidColorBrush x:Key="Task.DropTarget" Color="#FF4A3A12" />
+    <SolidColorBrush x:Key="Task.DropTargetBorder" Color="#FFE6A92E" />
+    <SolidColorBrush x:Key="Task.File" Color="#FF2A313B" />
+    <SolidColorBrush x:Key="Task.FileBorder" Color="#FF8A96A6" />
+</ResourceDictionary>

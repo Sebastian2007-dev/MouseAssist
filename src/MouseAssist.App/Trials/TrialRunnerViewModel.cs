@@ -17,6 +17,12 @@ internal interface ITrialRunner : IMouseInputSink
 
     /// <summary>Regelmäßig aus dem UI-Thread aufrufen.</summary>
     void Tick();
+
+    /// <summary>Startet beim nächsten <see cref="Tick"/>, sobald die Fläche Platz hat (geführter Ablauf).</summary>
+    void RequestStart();
+
+    /// <summary>Sitzung läuft oder ist pausiert.</summary>
+    bool IsActive { get; }
 }
 
 /// <summary>Liefert die Ergebnisse einer Aufgabenbatterie für Auswertung und Export.</summary>
@@ -29,12 +35,17 @@ internal interface IReportSource
     SessionReport? CreateSessionReport();
 }
 
+/// <summary>Ein Test aus Sicht des Ablaufs: steuerbar und auswertbar.</summary>
+internal interface ITestRunner : ITrialRunner, IReportSource
+{
+}
+
 /// <summary>
 /// Gemeinsamer Ablauf aller Aufgabenbatterien: Start, Pause, Überspringen, Abbruch, Ereignisweiterleitung und
 /// Zusammenfassung. Ablauf und Bewertung liegen in <see cref="TrialSession{TSpec, TLayout, TEvaluation}"/>;
 /// abgeleitete Klassen platzieren nur die Ziele und stellen den Zustand dar.
 /// </summary>
-internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : ObservableObject, ITrialRunner, IReportSource
+internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : ObservableObject, ITestRunner
     where TSpec : class, ITrialSpec
     where TEvaluation : class
 {
@@ -48,6 +59,12 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
     private int _seed;
     private string _instruction;
     private string _progressText = string.Empty;
+    private double _progress;
+    private string _phaseText = string.Empty;
+    private string _feedback = string.Empty;
+    private string _taskName = string.Empty;
+    private bool _startRequested;
+    private MonotonicTimestamp? _presentAt;
 
     protected TrialRunnerViewModel(TimeProvider timeProvider, GestureThresholds thresholds, string startLabel)
     {
@@ -93,22 +110,49 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
 
     public string ProgressText { get => _progressText; private set => SetProperty(ref _progressText, value); }
 
+    /// <summary>Anteil bearbeiteter Versuche (0–1).</summary>
+    public double Progress { get => _progress; private set => SetProperty(ref _progress, value); }
+
+    /// <summary>Name der aktuellen Teilaufgabe, z. B. „Doppelklick“.</summary>
+    public string TaskName { get => _taskName; private set => SetProperty(ref _taskName, value); }
+
+    /// <summary>„Übung“ oder „Wertung“.</summary>
+    public string PhaseText { get => _phaseText; private set => SetProperty(ref _phaseText, value); }
+
+    /// <summary>Kurze Rückmeldung zum letzten Versuch (optional, z. B. beim Zielen).</summary>
+    public string Feedback { get => _feedback; protected set => SetProperty(ref _feedback, value); }
+
+    public bool IsActive => Session?.State is TrialSessionState.Running or TrialSessionState.Paused;
+
     protected GestureThresholds Thresholds { get; }
 
     protected TrialSession<TSpec, TLayout, TEvaluation>? Session { get; private set; }
 
-    private bool IsActive => Session?.State is TrialSessionState.Running or TrialSessionState.Paused;
+    /// <summary>Letzte bekannte Zeigerposition auf der Fläche (auch außerhalb eines Versuchs).</summary>
+    protected ScreenPoint? LastPointerPosition { get; private set; }
 
     public SessionReport? CreateSessionReport() =>
         Session is null ? null : new SessionReport(TaskGroup, _seed, Session.State.ToString(), Session.TotalTrials, ToRows(Session.Results));
 
-    public void OnMove(ScreenPoint position) => Forward(_recorder.RecordMove(Now(), position, InputOrigin.Unknown));
+    public void OnMove(ScreenPoint position)
+    {
+        LastPointerPosition = position;
+        Forward(_recorder.RecordMove(Now(), position, InputOrigin.Unknown));
+    }
 
-    public void OnButtonDown(MouseButton button, ScreenPoint position) =>
+    public void OnButtonDown(MouseButton button, ScreenPoint position)
+    {
+        LastPointerPosition = position;
         Forward(_recorder.RecordButtonDown(Now(), position, button, InputOrigin.Unknown));
+    }
 
-    public void OnButtonUp(MouseButton button, ScreenPoint position) =>
+    public void OnButtonUp(MouseButton button, ScreenPoint position)
+    {
+        LastPointerPosition = position;
         Forward(_recorder.RecordButtonUp(Now(), position, button, InputOrigin.Unknown));
+    }
+
+    public void RequestStart() => _startRequested = true;
 
     public void OnWheel(int delta, ScreenPoint position) =>
         Forward(_recorder.RecordWheel(Now(), position, delta, horizontal: false, InputOrigin.Unknown));
@@ -117,12 +161,25 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
 
     public void Tick()
     {
+        if (_startRequested && Surface is { SurfaceWidth: > 0 })
+        {
+            _startRequested = false;
+            Start();
+        }
+
         if (Session is null)
         {
             return;
         }
 
         var now = Now();
+        if (_presentAt is { } due && now >= due && Session.State == TrialSessionState.Running)
+        {
+            _presentAt = null;
+            PresentNow();
+            return;
+        }
+
         if (!Session.Tick(now))
         {
             if (Session.HasActiveTrial)
@@ -153,6 +210,14 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
     protected abstract string TaskNameFor(TSpec spec);
 
     protected abstract IEnumerable<string> SummarizeResults(IReadOnlyList<TrialRecord<TSpec, TLayout, TEvaluation>> results);
+
+    /// <summary>Wartezeit, bevor ein Versuch erscheint (z. B. zufällige Vorperiode beim Zielen).</summary>
+    protected virtual TimeSpan PresentationDelay(TSpec spec) => TimeSpan.Zero;
+
+    /// <summary>Nach jedem abgeschlossenen (nicht übersprungenen) Versuch.</summary>
+    protected virtual void OnTrialCompleted(TrialRecord<TSpec, TLayout, TEvaluation> record)
+    {
+    }
 
     /// <summary>Optionale Live-Darstellung (z. B. mitgezogenes Objekt) nach jedem Ereignis und Tick.</summary>
     protected virtual void UpdateLiveView(TSpec spec, TLayout layout, IReadOnlyList<InputEvent> events, MonotonicTimestamp now)
@@ -201,6 +266,8 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
         _seed = Environment.TickCount & int.MaxValue;
         Session = CreateSession(_seed);
         SummaryLines.Clear();
+        Feedback = string.Empty;
+        _presentAt = null;
         _recorder.Clear();
         _recorder.Start();
         Session.Start();
@@ -212,6 +279,7 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
         if (Session?.State == TrialSessionState.Running)
         {
             Session.Pause();
+            _presentAt = null;
             _recorder.Stop();
             HideTrial();
             Instruction = "Pause. Mit „Fortsetzen“ geht es weiter; der unterbrochene Versuch wird wiederholt.";
@@ -237,6 +305,7 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
 
     private void Abort()
     {
+        _presentAt = null;
         Session?.Abort();
         Finish("Abgebrochen. Bisherige Ergebnisse:");
     }
@@ -260,16 +329,32 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
             return;
         }
 
-        var layout = PresentTrial(spec, Surface);
-        Instruction = (spec.IsPractice ? "Übung: " : string.Empty) + InstructionFor(spec);
-        ProgressText = string.Format(
-            CultureInfo.CurrentCulture,
-            "Versuch {0} von {1} · {2} · Plan-Seed {3}",
-            spec.Index + 1,
-            Session.TotalTrials,
-            TaskNameFor(spec),
-            _seed);
+        Instruction = InstructionFor(spec);
+        PhaseText = spec.IsPractice ? "Übung" : "Wertung";
+        TaskName = TaskNameFor(spec);
+        Progress = Session.TotalTrials == 0 ? 0 : (double)spec.Index / Session.TotalTrials;
+        ProgressText = string.Format(CultureInfo.CurrentCulture, "Versuch {0} von {1}", spec.Index + 1, Session.TotalTrials);
+        RefreshCommands();
 
+        var delay = PresentationDelay(spec);
+        if (delay > TimeSpan.Zero)
+        {
+            HideTrial();
+            _presentAt = Now() + delay;
+            return;
+        }
+
+        PresentNow();
+    }
+
+    private void PresentNow()
+    {
+        if (Session?.CurrentSpec is not { } spec || Surface is null)
+        {
+            return;
+        }
+
+        var layout = PresentTrial(spec, Surface);
         Session.BeginTrial(layout, Now());
         RefreshCommands();
     }
@@ -282,6 +367,8 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
         SummaryLines.Clear();
         if (Session is not null)
         {
+            Progress = 1;
+            PhaseText = string.Empty;
             ProgressText = string.Format(
                 CultureInfo.CurrentCulture,
                 "{0} von {1} Versuchen bearbeitet (inkl. Übung) · Plan-Seed {2}",

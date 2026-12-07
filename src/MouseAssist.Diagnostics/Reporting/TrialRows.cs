@@ -1,5 +1,6 @@
 using MouseAssist.Core.Input;
 using MouseAssist.Core.Time;
+using MouseAssist.Diagnostics.Aiming;
 using MouseAssist.Diagnostics.Clicks;
 using MouseAssist.Diagnostics.Drag;
 using MouseAssist.Diagnostics.Explorer;
@@ -94,6 +95,45 @@ public static class TrialRows
             }
 
             return Row(task, r, r.Evaluation?.Outcome, ExplorerTrialOutcome.Success, conditions, metrics);
+        }).ToArray();
+    }
+
+    public static IReadOnlyList<TrialResultRow> FromAiming(IEnumerable<TrialRecord<AimTrialSpec, AimTrialLayout, AimTrialEvaluation>> results)
+    {
+        ArgumentNullException.ThrowIfNull(results);
+        return results.Select(r =>
+        {
+            var conditions = new Dictionary<string, double>
+            {
+                ["targetSizeDip"] = r.Spec.TargetSize,
+                ["targetDiameterPx"] = r.Layout.TargetRadius * 2,
+                ["foreperiodMs"] = r.Spec.Foreperiod.TotalMilliseconds,
+            };
+            var metrics = new Dictionary<string, double>();
+            AddAcquisition(metrics, r.StartTime, r.Events);
+            if (r.Evaluation is { } e)
+            {
+                conditions["distancePx"] = e.TargetDistance;
+                conditions["directionDeg"] = e.DirectionDegrees;
+                conditions["anticipated"] = e.Anticipated ? 1 : 0;
+                if (!e.Anticipated)
+                {
+                    Add(metrics, MetricKeys.ReactionTimeMs, e.ReactionTime?.TotalMilliseconds);
+                }
+
+                Add(metrics, MetricKeys.MovementTimeMs, e.MovementTime?.TotalMilliseconds);
+                Add(metrics, MetricKeys.ClickErrorPx, e.ClickError);
+                Add(metrics, MetricKeys.PeakSpeedPxPerS, e.PeakSpeed);
+                metrics[MetricKeys.Overshoot] = e.Overshoot ? 1 : 0;
+                if (e.Overshoot)
+                {
+                    metrics[MetricKeys.OvershootPx] = e.OvershootDistance;
+                }
+
+                metrics[MetricKeys.TargetEntries] = e.TargetEntries;
+            }
+
+            return Row(TaskKeys.Aim, r, r.Evaluation?.Outcome, AimTrialOutcome.Hit, conditions, metrics);
         }).ToArray();
     }
 

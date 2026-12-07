@@ -24,7 +24,19 @@ internal sealed class ClickTasksViewModel(TimeProvider timeProvider, GestureThre
 
     public double TargetSize { get => _targetSize; private set => SetProperty(ref _targetSize, value); }
 
-    public bool IsFolderTarget { get => _isFolderTarget; private set => SetProperty(ref _isFolderTarget, value); }
+    public bool IsFolderTarget
+    {
+        get => _isFolderTarget;
+        private set
+        {
+            if (SetProperty(ref _isFolderTarget, value))
+            {
+                OnPropertyChanged(nameof(IsCircleTarget));
+            }
+        }
+    }
+
+    public bool IsCircleTarget => !_isFolderTarget;
 
     protected override string TaskGroup => "clicks";
 

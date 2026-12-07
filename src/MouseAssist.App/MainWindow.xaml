@@ -1,37 +1,65 @@
 <Window x:Class="MouseAssist.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:recording="clr-namespace:MouseAssist.App.Recording"
-        xmlns:clicks="clr-namespace:MouseAssist.App.ClickTasks"
-        xmlns:drag="clr-namespace:MouseAssist.App.Drag"
-        xmlns:explorer="clr-namespace:MouseAssist.App.ExplorerTasks"
-        xmlns:reporting="clr-namespace:MouseAssist.App.Reporting"
-        Title="MouseAssist – Diagnose"
-        Height="860" Width="1150" MinHeight="600" MinWidth="760"
-        FontSize="16">
-    <Window.Resources>
-        <Style TargetType="Button">
-            <Setter Property="Padding" Value="20,10" />
-            <Setter Property="Margin" Value="0,0,12,0" />
-            <Setter Property="MinWidth" Value="160" />
-        </Style>
-    </Window.Resources>
+        Title="MouseAssist"
+        Height="900" Width="1240" MinHeight="640" MinWidth="900"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16"
+        Background="{DynamicResource App.Background}"
+        Foreground="{DynamicResource App.Text}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-    <TabControl Margin="8">
-        <TabItem Header="_Klickaufgaben">
-            <clicks:ClickTasksView x:Name="ClickTasks" />
-        </TabItem>
-        <TabItem Header="_Ziehen">
-            <drag:DragTasksView x:Name="DragTasks" />
-        </TabItem>
-        <TabItem Header="E_xplorer-Simulation">
-            <explorer:ExplorerTasksView x:Name="ExplorerTasks" />
-        </TabItem>
-        <TabItem Header="_Auswertung und Export">
-            <reporting:ReportView x:Name="Report" />
-        </TabItem>
-        <TabItem Header="_Ereignisrekorder">
-            <recording:RecorderView x:Name="Recorder" />
-        </TabItem>
-    </TabControl>
+        <!-- Kopfzeile: Name, Schrittanzeige im geführten Ablauf, Startseite, Theme -->
+        <DockPanel Margin="28,16,20,8">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Width="34" Height="34" CornerRadius="9" Background="{DynamicResource App.Accent}" Margin="0,0,12,0">
+                    <TextBlock Text="&#xE962;" FontFamily="{StaticResource IconFont}" FontSize="18" Foreground="{DynamicResource App.OnAccent}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="MouseAssist" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource Button.Icon}" Content="&#xE80F;" Command="{Binding HomeCommand}"
+                        ToolTip="Startseite" AutomationProperties.Name="Startseite" />
+                <Button Style="{StaticResource Button.Icon}" Content="{Binding ThemeIcon}" Command="{Binding ToggleThemeCommand}"
+                        ToolTip="Hell/Dunkel umschalten" AutomationProperties.Name="Hell oder dunkel umschalten" />
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding Steps}" HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False"
+                          Visibility="{Binding IsGuided, Converter={StaticResource BoolToVisibility}}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,22,0">
+                            <Grid Width="12" Height="12" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <Ellipse x:Name="Dot" Fill="{DynamicResource App.Track}" />
+                                <Ellipse x:Name="Ring" Stroke="{DynamicResource App.Accent}" StrokeThickness="2" Margin="-3" Visibility="Collapsed" />
+                            </Grid>
+                            <TextBlock x:Name="Label" Text="{Binding Label}" FontSize="14" Foreground="{DynamicResource App.TextSubtle}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsDone}" Value="True">
+                                <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource App.Accent}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource App.Accent}" />
+                                <Setter TargetName="Ring" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource App.Text}" />
+                                <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </DockPanel>
+
+        <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" Margin="40,12,40,28" Focusable="False" />
+    </Grid>
 </Window>

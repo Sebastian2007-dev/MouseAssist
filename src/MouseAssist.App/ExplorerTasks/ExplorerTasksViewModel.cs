@@ -27,7 +27,6 @@ internal sealed class ExplorerTasksViewModel(TimeProvider timeProvider, GestureT
     private double _windowTop;
     private double _windowWidth;
     private double _windowHeight;
-    private string _feedback = string.Empty;
     private bool _isGhostVisible;
     private double _ghostLeft;
     private double _ghostTop;
@@ -44,8 +43,6 @@ internal sealed class ExplorerTasksViewModel(TimeProvider timeProvider, GestureT
     public double WindowWidth { get => _windowWidth; private set => SetProperty(ref _windowWidth, value); }
 
     public double WindowHeight { get => _windowHeight; private set => SetProperty(ref _windowHeight, value); }
-
-    public string Feedback { get => _feedback; private set => SetProperty(ref _feedback, value); }
 
     public bool IsGhostVisible { get => _isGhostVisible; private set => SetProperty(ref _isGhostVisible, value); }
 
@@ -136,10 +133,10 @@ internal sealed class ExplorerTasksViewModel(TimeProvider timeProvider, GestureT
         _ => string.Empty,
     };
 
-    protected override string TaskNameFor(ExplorerTrialSpec spec) => TaskName(spec.Kind);
+    protected override string TaskNameFor(ExplorerTrialSpec spec) => KindName(spec.Kind);
 
     protected override IEnumerable<string> SummarizeResults(IReadOnlyList<TrialRecord<ExplorerTrialSpec, ExplorerLayout, ExplorerTrialEvaluation>> results) =>
-        ExplorerBatterySummary.Create(results).Select(s => FormatSummary(s, TaskName, Outcome));
+        ExplorerBatterySummary.Create(results).Select(s => FormatSummary(s, KindName, Outcome));
 
     private void ApplyState(ExplorerTrialSpec spec, IReadOnlyList<ExplorerAction> actions)
     {
@@ -184,7 +181,7 @@ internal sealed class ExplorerTasksViewModel(TimeProvider timeProvider, GestureT
         };
     }
 
-    private static string TaskName(ExplorerTaskKind kind) => kind switch
+    private static string KindName(ExplorerTaskKind kind) => kind switch
     {
         ExplorerTaskKind.Open => "Datei öffnen",
         ExplorerTaskKind.Move => "Datei verschieben",
@@ -192,7 +189,7 @@ internal sealed class ExplorerTasksViewModel(TimeProvider timeProvider, GestureT
         _ => kind.ToString(),
     };
 
-    private static string Outcome(ExplorerTrialOutcome outcome) => outcome switch
+    internal static string Outcome(ExplorerTrialOutcome outcome) => outcome switch
     {
         ExplorerTrialOutcome.Success => "erfolgreich",
         ExplorerTrialOutcome.NoAction => "keine Aktion",

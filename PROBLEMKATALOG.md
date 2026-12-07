@@ -18,6 +18,7 @@ Evidenzstatus: E = in den ausgewählten Quellen direkt untersuchte Aufgaben/Ans�
 | P12 | Textauswahl misslingt | komplexe Drag-Geste | ausgewählter Bereich | Drag-Hilfe, später Kontext | H |
 | P13 | Menü schließt sich | Zeiger verlässt Menüpfad | Fehlversuche in Testmenü | kontextbezogene Hilfe | H |
 | P14 | Ermüdung im Verlauf | Belastung, Haltung | subjektives Feedback und Verlauf | Pausen, Hardwareberatung | E S02 (Belastung), H (Lösung) |
+| P15 | Zeiger schießt übers Ziel hinaus, v. a. in einer Richtung | Beschleunigung, Tempo, Feinmotorik | Overshoot-Quote und -Strecke je Richtung im Zielen-Test | Zeigergeschwindigkeit/-beschleunigung anpassen; später Präzisionshilfe (vgl. P05) | H |
 
 ## Entscheidungsregeln
 - Problem in konkreten Aufgaben beobachten, nicht aus Alter ableiten.

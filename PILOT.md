@@ -15,16 +15,14 @@ Status: **Vorbereitet, noch nicht durchgeführt.** Ergebnisse nach jedem Lauf un
 - [ ] Gewohnte Maus und Unterlage, gewohnter Arbeitsplatz.
 - [ ] Windows-Zeigeroptionen nicht ändern; die App liest Doppelklickzeit, Drag-Schwelle, Zeigergeschwindigkeit, Beschleunigung, Monitore und Skalierung automatisch mit.
 - [ ] App im Vollbild bzw. maximiert auf dem Hauptmonitor; Benachrichtigungen aus.
-- [ ] Mausmodell, Bildschirm und Skalierung im Tab „Auswertung und Export“ notieren (Test-ID, Bedingung „A“).
+- [ ] Mausmodell, Bildschirm und Skalierung unter „Erweitert“ → „Auswertung und Export“ notieren (Test-ID, Bedingung „A“).
 
 ## 4. Ablauf
 1. Kurz erklären, dass zuerst Übungsversuche kommen und es kein Zeitlimit gibt.
-2. Tab „Klickaufgaben“: Einzelklick (30), Doppelklick (20), getrennte Klicks (15), je 3 Übungen.
-3. Pause nach Bedarf.
-4. Tab „Ziehen“: 20 Versuche + 3 Übungen.
-5. Tab „Explorer-Simulation“: Öffnen, Verschieben, Umbenennen beginnen, je 5 + 1 Übung.
-6. Danach Anstrengung und Zufriedenheit (1–5) sowie Schwierigkeiten in eigenen Worten erfragen und eintragen.
-7. Tab „Auswertung und Export“ → „Exportieren …“ in einen lokalen Ordner `pilot-daten/` (per `.gitignore` vom Repository ausgeschlossen). Rohereignisse nur exportieren, wenn für die spätere Replay-Analyse nötig und zugestimmt.
+2. Startseite → „Kompletten Durchlauf starten“ (beim ersten Start automatisch): Klicken (30 Einzel-, 20 Doppel-, 15 getrennte Klicks, je 3 Übungen), Ziehen (20 + 3), Dateien (Öffnen, Verschieben, Umbenennen beginnen, je 5 + 1), Zielen (40 + 4). Nach jedem Test Kurzauswertung; Pause nach Bedarf.
+3. Zielen misst bewusst Tempo; bei Belastung überspringen.
+4. Danach unter „Erweitert“ Anstrengung und Zufriedenheit (1–5) sowie Schwierigkeiten in eigenen Worten eintragen.
+5. Gesamtergebnis bzw. „Erweitert“ → „Exportieren …“ in einen lokalen Ordner `pilot-daten/` (per `.gitignore` vom Repository ausgeschlossen). Rohereignisse nur exportieren, wenn für die spätere Replay-Analyse nötig und zugestimmt.
 
 Geschätzte Dauer 25–40 Minuten inkl. Pausen (Annahme, nach dem ersten Lauf korrigieren). Abbrechen bei Ermüdung, Frust oder auf Wunsch; Teilergebnisse bleiben exportierbar.
 

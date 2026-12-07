@@ -1,7 +1,7 @@
 <UserControl x:Class="MouseAssist.App.Recording.RecorderView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid Margin="16">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -19,14 +19,14 @@
         </StackPanel>
 
         <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,0,12"
-                   Text="{Binding StatusText}" FontWeight="SemiBold"
+                   Text="{Binding StatusText}" FontWeight="SemiBold" Foreground="{DynamicResource App.Text}"
                    AutomationProperties.LiveSetting="Polite" />
 
         <Border x:Name="TestSurface" Grid.Row="2" Grid.Column="0" Margin="0,0,12,0"
-                Background="#FFF4F7FB" BorderBrush="#FF5A6B7F" BorderThickness="2" CornerRadius="6"
+                Background="{DynamicResource Task.Surface}" BorderBrush="{DynamicResource Task.SurfaceBorder}" BorderThickness="1" CornerRadius="12"
                 AutomationProperties.Name="Testfläche für Mausaufzeichnung">
             <TextBlock TextWrapping="Wrap" Margin="24" VerticalAlignment="Center" HorizontalAlignment="Center"
-                       TextAlignment="Center" Foreground="#FF33404D" IsHitTestVisible="False">
+                       TextAlignment="Center" Foreground="{DynamicResource App.TextSubtle}" IsHitTestVisible="False">
                 Testfläche: Hier klicken, doppelklicken, ziehen oder scrollen.
                 <LineBreak /><LineBreak />
                 Aufgezeichnet wird nur, solange die Aufnahme läuft, und nur in dieser Fläche.
@@ -36,7 +36,7 @@
         </Border>
 
         <ListBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding RecentEvents}"
-                 FontFamily="Consolas" FontSize="13"
+                 FontFamily="Consolas" FontSize="13" Background="{DynamicResource App.Card}" Foreground="{DynamicResource App.Text}" BorderBrush="{DynamicResource App.Border}"
                  AutomationProperties.Name="Zuletzt aufgezeichnete Ereignisse, neueste zuerst" />
     </Grid>
 </UserControl>

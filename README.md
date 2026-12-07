@@ -1,6 +1,6 @@
 # Adaptive Mouse Assistance – Projektdokumentation
 
-Arbeitstitel, Version 0.1. Deutschsprachiges Konzept für eine lokale Windows-Mausassistenz. Diagnose-App (.NET 10, `MouseAssist.slnx`) mit Klick-, Zieh- und Explorer-Aufgaben, Auswertung und Export; noch keine Eingabemanipulation.
+Arbeitstitel, Version 0.1. Deutschsprachiges Konzept für eine lokale Windows-Mausassistenz. Diagnose-App (.NET 10, `MouseAssist.slnx`) mit geführtem Ablauf (Klicken, Ziehen, Dateien, Zielen), Kurzauswertungen, Export und Hell/Dunkel; noch keine Eingabemanipulation.
 
 ## Einstieg
 - [SOFTWAREPLAN.md](SOFTWAREPLAN.md): Vision, Anforderungen, Architektur, Filter, Roadmap.

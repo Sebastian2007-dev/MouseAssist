@@ -2,25 +2,20 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:trials="clr-namespace:MouseAssist.App.Trials">
-    <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-    </UserControl.Resources>
-
-    <DockPanel Margin="16">
+    <DockPanel>
         <trials:RunnerHeader DockPanel.Dock="Top" />
         <trials:RunnerFooter DockPanel.Dock="Bottom" />
-        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Feedback}" FontSize="18" Margin="0,8,0,0"
-                   Foreground="#FF243447" AutomationProperties.LiveSetting="Polite" />
 
-        <Border BorderBrush="#FF5A6B7F" BorderThickness="2" CornerRadius="6" ClipToBounds="True">
-            <Canvas x:Name="TaskSurface" Background="#FFF4F7FB" AutomationProperties.Name="Aufgabenfläche Explorer-Simulation">
+        <Border Background="{DynamicResource Task.Surface}" BorderBrush="{DynamicResource Task.SurfaceBorder}"
+                BorderThickness="1" CornerRadius="12" ClipToBounds="True">
+            <Canvas x:Name="TaskSurface" Background="Transparent" AutomationProperties.Name="Aufgabenfläche Explorer-Simulation">
                 <!-- Simuliertes Explorer-Fenster: Titelzeile und leere Fläche unter der Liste -->
                 <Border Canvas.Left="{Binding WindowLeft}" Canvas.Top="{Binding WindowTop}"
                         Width="{Binding WindowWidth}" Height="{Binding WindowHeight}"
-                        Background="White" BorderBrush="#FF8A99AB" BorderThickness="1"
+                        Background="{DynamicResource Task.Window}" BorderBrush="{DynamicResource Task.WindowBorder}" BorderThickness="1" CornerRadius="8"
                         Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="Dokumente (Simulation – keine echten Dateien)" Margin="12,10" FontWeight="SemiBold"
-                               Foreground="#FF33404D" VerticalAlignment="Top" />
+                               Foreground="{DynamicResource App.TextSubtle}" VerticalAlignment="Top" />
                 </Border>
 
                 <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
@@ -44,12 +39,12 @@
                                         <Setter Property="BorderBrush" Value="Transparent" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                <Setter Property="Background" Value="#FFCCE4F7" />
-                                                <Setter Property="BorderBrush" Value="#FF99C9EF" />
+                                                <Setter Property="Background" Value="{DynamicResource Task.Selection}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Task.SelectionBorder}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
-                                                <Setter Property="Background" Value="#FFFFE7A8" />
-                                                <Setter Property="BorderBrush" Value="#FFC79A1C" />
+                                                <Setter Property="Background" Value="{DynamicResource Task.DropTarget}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Task.DropTargetBorder}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding IsGone}" Value="True">
                                                 <Setter Property="Opacity" Value="0" />
@@ -61,12 +56,12 @@
                                     <Border Width="22" Height="18" Margin="0,0,12,0" CornerRadius="2" BorderThickness="1">
                                         <Border.Style>
                                             <Style TargetType="Border">
-                                                <Setter Property="Background" Value="White" />
-                                                <Setter Property="BorderBrush" Value="#FF7A8796" />
+                                                <Setter Property="Background" Value="{DynamicResource Task.File}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Task.FileBorder}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsFolder}" Value="True">
-                                                        <Setter Property="Background" Value="#FFE8B33A" />
-                                                        <Setter Property="BorderBrush" Value="#FF9A6E12" />
+                                                        <Setter Property="Background" Value="{DynamicResource Task.Folder}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource Task.FolderBorder}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -78,13 +73,13 @@
                                                 <Setter Property="BorderBrush" Value="Transparent" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsRenaming}" Value="True">
-                                                        <Setter Property="BorderBrush" Value="#FF1F6FD1" />
-                                                        <Setter Property="Background" Value="White" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource App.Accent}" />
+                                                        <Setter Property="Background" Value="{DynamicResource Task.Window}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
-                                        <TextBlock Text="{Binding Name}" />
+                                        <TextBlock Text="{Binding Name}" Foreground="{DynamicResource App.Text}" />
                                     </Border>
                                 </StackPanel>
                             </Border>
@@ -93,9 +88,9 @@
                 </ItemsControl>
 
                 <Border Canvas.Left="{Binding GhostLeft}" Canvas.Top="{Binding GhostTop}" Padding="8,4"
-                        Background="#E6FFFFFF" BorderBrush="#FF8A99AB" BorderThickness="1" IsHitTestVisible="False"
+                        Background="{DynamicResource App.Card}" BorderBrush="{DynamicResource App.Border}" CornerRadius="6" Opacity="0.92" BorderThickness="1" IsHitTestVisible="False"
                         Visibility="{Binding IsGhostVisible, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding GhostText}" />
+                    <TextBlock Text="{Binding GhostText}" Foreground="{DynamicResource App.Text}" />
                 </Border>
             </Canvas>
         </Border>

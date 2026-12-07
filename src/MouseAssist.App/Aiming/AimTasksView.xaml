@@ -1,0 +1,31 @@
+<UserControl x:Class="MouseAssist.App.Aiming.AimTasksView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:trials="clr-namespace:MouseAssist.App.Trials">
+    <DockPanel>
+        <trials:RunnerHeader DockPanel.Dock="Top" />
+        <trials:RunnerFooter DockPanel.Dock="Bottom" />
+
+        <Border Background="{DynamicResource Task.Surface}" BorderBrush="{DynamicResource Task.SurfaceBorder}"
+                BorderThickness="1" CornerRadius="12" ClipToBounds="True">
+            <Grid>
+                <TextBlock Text="Bereit machen …" Style="{StaticResource Text.Subtle}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Opacity="0.6" IsHitTestVisible="False"
+                           Visibility="{Binding IsWaiting, Converter={StaticResource BoolToVisibility}}" />
+                <Canvas x:Name="TaskSurface" Background="Transparent" Cursor="Cross" AutomationProperties.Name="Aufgabenfläche Zielen">
+                    <Grid Canvas.Left="{Binding TargetLeft}" Canvas.Top="{Binding TargetTop}"
+                          Width="{Binding TargetSize}" Height="{Binding TargetSize}"
+                          Visibility="{Binding IsTargetVisible, Converter={StaticResource BoolToVisibility}}">
+                        <Viewbox>
+                            <Grid Width="100" Height="100">
+                                <Ellipse Fill="{DynamicResource Task.TargetRing}" />
+                                <Ellipse Fill="{DynamicResource Task.Target}" Width="64" Height="64" />
+                                <Ellipse Fill="{DynamicResource Task.Surface}" Width="10" Height="10" />
+                            </Grid>
+                        </Viewbox>
+                    </Grid>
+                </Canvas>
+            </Grid>
+        </Border>
+    </DockPanel>
+</UserControl>

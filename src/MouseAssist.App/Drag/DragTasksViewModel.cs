@@ -104,7 +104,7 @@ internal sealed class DragTasksViewModel(TimeProvider timeProvider, GestureThres
     protected override IEnumerable<string> SummarizeResults(IReadOnlyList<TrialRecord<DragTrialSpec, DragTrialLayout, DragTrialEvaluation>> results) =>
         DragBatterySummary.Create(results).Select(s => FormatSummary(s, _ => "Ziehen", Outcome));
 
-    private static string Outcome(DragTrialOutcome outcome) => outcome switch
+    internal static string Outcome(DragTrialOutcome outcome) => outcome switch
     {
         DragTrialOutcome.Success => "erfolgreich",
         DragTrialOutcome.NoPress => "kein Tastendruck",

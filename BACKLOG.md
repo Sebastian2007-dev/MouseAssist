@@ -9,6 +9,8 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 - [x] D04 Einzelklick- und Doppelklick-Aufgaben, erwartete Aktionen festlegen.
 - [x] D05 Drag- und Explorer-Simulation mit Dummy-Dateien.
 - [x] D06 Statistische Auswertung inkl. Perzentile und Datenexport.
+- [x] D08 Zielen-Test: Reaktionszeit, Treffer, Overshoot je Richtung.
+- [x] D09 Geführter Ablauf (Einführung → Test → Kurzauswertung), Startseite, Hell/Dunkel.
 - [ ] D07 Pilot durchführen, offene Probleme ergänzen; Baseline dokumentieren. (Vorbereitet: [PILOT.md](PILOT.md), Pilotangaben und Baseline-Export in der App; Durchführung offen.)
 
 ## Epic 1 – Native Einstellungen
@@ -37,5 +39,6 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 - [ ] R03 PointAssist-artigen Präzisionsmodus prototypisieren.
 - [ ] R04 Explorer-Kontext mittels UI Automation auf Machbarkeit prüfen.
 - [ ] R05 Scroll-, Tremor- und Drag-Lock-Ansätze abhängig vom Pilotbedarf.
+- [ ] V01 Installer (z. B. MSIX oder Setup), Signatur klären.
 
 Definition of Done: Tests grün; Datenschutz und Rücknahme geprüft; keine ungewollten Seiteneffekte in Gegenaufgaben; Dokumentation aktualisiert; Nutzerwirkung nicht ohne Daten behauptet.
