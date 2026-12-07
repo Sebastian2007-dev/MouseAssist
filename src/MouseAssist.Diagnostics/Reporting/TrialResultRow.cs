@@ -111,6 +111,12 @@ public static class MetricKeys
     /// <summary>1 = erste Bewegung endet seitlich neben dem Ziel.</summary>
     public const string LateralMiss = "lateralMiss";
 
+    /// <summary>Fitts-Schwierigkeit log2(Abstand/Durchmesser + 1) in bit.</summary>
+    public const string IndexOfDifficultyBits = "indexOfDifficultyBits";
+
+    /// <summary>Durchsatz = Schwierigkeit / Bewegungszeit in bit/s, nur Treffer.</summary>
+    public const string ThroughputBitsPerS = "throughputBitsPerS";
+
     public static string DisplayName(string metric) => metric switch
     {
         AcquisitionMs => "Zielerfassungszeit (ms)",

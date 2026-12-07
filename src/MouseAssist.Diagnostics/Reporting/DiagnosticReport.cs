@@ -116,7 +116,8 @@ public sealed record DiagnosticReport(
     IReadOnlyList<SessionReport> Sessions)
 {
     /// <summary>Version des Exportformats; bei inkompatiblen Änderungen erhöhen.</summary>
-    public const int SchemaVersion = 1;
+    /// <remarks>2: Overshoot/zu kurz/seitlich mit abstandsabhängiger Toleranz; Fitts-Schwierigkeit und Durchsatz.</remarks>
+    public const int SchemaVersion = 2;
 
     public IReadOnlyList<TaskStatistics> Statistics { get; } = TaskStatistics.Compute(Sessions.SelectMany(s => s.Trials));
 }

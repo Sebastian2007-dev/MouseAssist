@@ -39,7 +39,7 @@ public class AimTrialEvaluatorTests
     public void First_movement_stopping_short_is_undershoot()
     {
         var events = FromStart(Right).Wait(200)
-            .MoveTo(new ScreenPoint(350, 300), TimeSpan.FromMilliseconds(100), 10) // schnell bis 50 px vor die Mitte
+            .MoveTo(new ScreenPoint(330, 300), TimeSpan.FromMilliseconds(100), 10) // schnell bis 70 px vor die Mitte
             .Wait(200)
             .MoveTo(new ScreenPoint(400, 300), TimeSpan.FromMilliseconds(300), 10) // langsame Korrektur
             .Click().Build();
@@ -48,10 +48,27 @@ public class AimTrialEvaluatorTests
 
         Assert.Equal(AimTrialOutcome.Hit, e.Outcome);
         Assert.True(e.Undershoot);
-        Assert.Equal(-50, e.PrimaryEndAlong!.Value, 6);
-        Assert.Equal(30, e.UndershootDistance, 6); // vorderer Rand bei −20
+        Assert.Equal(-70, e.PrimaryEndAlong!.Value, 6);
+        Assert.Equal(50, e.UndershootDistance, 6); // vorderer Rand bei −20, Strecke ab dem Rand
         Assert.False(e.LateralMiss);
         Assert.False(e.Overshoot);
+    }
+
+    [Fact]
+    public void Slightly_short_first_movement_on_long_distance_is_normal()
+    {
+        // 300 px Abstand: Toleranz 10 % = 30 px vor dem vorderen Rand (−20) → erst unter −50 zu kurz.
+        var events = FromStart(Right).Wait(200)
+            .MoveTo(new ScreenPoint(352, 300), TimeSpan.FromMilliseconds(100), 10)
+            .Wait(200)
+            .MoveTo(new ScreenPoint(400, 300), TimeSpan.FromMilliseconds(300), 10)
+            .Click().Build();
+
+        var e = AimTrialEvaluator.Evaluate(Right, events);
+
+        Assert.False(e.Undershoot);
+        Assert.Equal(Math.Log2((300.0 / 40) + 1), e.IndexOfDifficulty, 6);
+        Assert.Equal(e.IndexOfDifficulty / e.MovementTime!.Value.TotalSeconds, e.Throughput!.Value, 6);
     }
 
     [Fact]
@@ -218,7 +235,7 @@ public class AimTrialEvaluatorTests
     [Fact]
     public void Direction_statistics_from_rows_count_undershoot_and_lateral()
     {
-        var shortThenCorrect = FromStart(Right).Wait(200).MoveTo(new ScreenPoint(350, 300), TimeSpan.FromMilliseconds(100), 10).Wait(200)
+        var shortThenCorrect = FromStart(Right).Wait(200).MoveTo(new ScreenPoint(330, 300), TimeSpan.FromMilliseconds(100), 10).Wait(200)
             .MoveTo(new ScreenPoint(400, 300), TimeSpan.FromMilliseconds(300), 10).Click().Build();
         var beside = FromStart(Right).Wait(200).MoveTo(new ScreenPoint(400, 340), TimeSpan.FromMilliseconds(100), 10).Wait(200)
             .MoveTo(new ScreenPoint(400, 300), TimeSpan.FromMilliseconds(300), 10).Click().Build();
@@ -227,7 +244,7 @@ public class AimTrialEvaluatorTests
         var right = AimDirectionStatistics.FromRows(rows).Single(s => s.Direction == AimDirection.Right);
 
         Assert.Equal(1, right.Undershoots);
-        Assert.Equal(30, right.MedianUndershootDistance);
+        Assert.Equal(50, right.MedianUndershootDistance);
         Assert.Equal(1, right.LateralMisses);
         Assert.Equal(40, right.MedianLateralDistance);
         Assert.Equal(1, right.RightOfDirection);

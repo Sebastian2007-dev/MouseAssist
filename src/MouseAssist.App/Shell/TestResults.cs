@@ -138,19 +138,24 @@ internal static class TestResults
             cards.Add(new ResultCard(string.Format(C, "{0:0} ms", toClick.Median), "Bis zum Klick", "Median ab Erscheinen"));
         }
 
+        if (s.Metrics.GetValueOrDefault(MetricKeys.ThroughputBitsPerS) is { } throughput)
+        {
+            cards.Add(new ResultCard(string.Format(C, "{0:0.0} bit/s", throughput.Median), "Durchsatz", "Tempo bei Abstand und Zielgröße (Fitts)"));
+        }
+
         if (s.Metrics.GetValueOrDefault(MetricKeys.Overshoot) is { } overshoot)
         {
-            cards.Add(new ResultCard(overshoot.Mean.ToString("P0", C), "Overshoot", "über das Ziel hinaus"));
+            cards.Add(new ResultCard(overshoot.Mean.ToString("P0", C), "Overshoot", "deutlich über das Ziel hinaus"));
         }
 
         if (s.Metrics.GetValueOrDefault(MetricKeys.Undershoot) is { } undershoot)
         {
-            cards.Add(new ResultCard(undershoot.Mean.ToString("P0", C), "Zu kurz", "erste Bewegung endet vor dem Ziel"));
+            cards.Add(new ResultCard(undershoot.Mean.ToString("P0", C), "Zu kurz", "erste Bewegung endet deutlich vor dem Ziel"));
         }
 
         if (s.Metrics.GetValueOrDefault(MetricKeys.LateralMiss) is { } lateralMiss)
         {
-            cards.Add(new ResultCard(lateralMiss.Mean.ToString("P0", C), "Seitlich daneben", "erste Bewegung endet neben dem Ziel"));
+            cards.Add(new ResultCard(lateralMiss.Mean.ToString("P0", C), "Seitlich daneben", "erste Bewegung endet deutlich neben dem Ziel"));
         }
 
         var details = new List<string>();

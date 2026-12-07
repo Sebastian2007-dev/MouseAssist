@@ -49,14 +49,15 @@ public enum AimDirection
 /// <param name="MovementTime">Bewegungsbeginn bis Klick.</param>
 /// <param name="TimeToClick">Erscheinen bis Klick.</param>
 /// <param name="ClickError">Abstand Klickposition → Zielmitte in Pixeln.</param>
-/// <param name="Overshoot">Zeiger ist vor dem Klick in Bewegungsrichtung über den hinteren Zielrand hinausgegangen.</param>
+/// <param name="Overshoot">Zeiger ist vor dem Klick in Bewegungsrichtung über den hinteren Zielrand plus Toleranz (<see cref="AimTrialEvaluator.OvershootTolerance"/> · Abstand) hinausgegangen.</param>
 /// <param name="OvershootDistance">Wie weit über den hinteren Zielrand hinaus (0 ohne Overshoot).</param>
 /// <param name="TargetEntries">Wie oft der Zeiger vor dem Klick in das Ziel hineinbewegt wurde (über 1 = Korrekturen).</param>
 /// <param name="PrimaryEndAlong">Ende der ersten Bewegung entlang der Achse relativ zur Zielmitte (negativ = davor, positiv = dahinter).</param>
 /// <param name="PrimaryEndLateral">Ende der ersten Bewegung quer zur Achse (positiv = rechts der Bewegungsrichtung).</param>
-/// <param name="Undershoot">Erste Bewegung endet vor dem vorderen Zielrand.</param>
+/// <param name="Undershoot">Erste Bewegung endet weiter als <see cref="AimTrialEvaluator.UndershootTolerance"/> · Abstand vor dem vorderen Zielrand.</param>
 /// <param name="UndershootDistance">Abstand zum vorderen Zielrand (0 ohne Undershoot).</param>
-/// <param name="LateralMiss">Erste Bewegung endet seitlich weiter als der Zielradius von der Achse entfernt.</param>
+/// <param name="LateralMiss">Erste Bewegung endet seitlich weiter als Zielradius + <see cref="AimTrialEvaluator.LateralTolerance"/> · Abstand von der Achse entfernt.</param>
+/// <param name="IndexOfDifficulty">Schwierigkeit nach Fitts (Shannon-Form) in bit: log2(Abstand / Zieldurchmesser + 1).</param>
 public sealed record AimTrialEvaluation(
     AimTrialOutcome Outcome,
     AimDirection Direction,
@@ -75,7 +76,14 @@ public sealed record AimTrialEvaluation(
     double? PrimaryEndLateral = null,
     bool Undershoot = false,
     double UndershootDistance = 0,
-    bool LateralMiss = false);
+    bool LateralMiss = false,
+    double IndexOfDifficulty = 0)
+{
+    /// <summary>Durchsatz in bit/s = Schwierigkeit / Bewegungszeit; nur bei Treffern (Fehlklicks verfälschen ihn).</summary>
+    public double? Throughput => Outcome == AimTrialOutcome.Hit && MovementTime is { TotalSeconds: > 0 } mt && IndexOfDifficulty > 0
+        ? IndexOfDifficulty / mt.TotalSeconds
+        : null;
+}
 
 /// <summary>
 /// Bewertet einen Zielen-Versuch anhand des ersten Tastendrucks. Overshoot wird entlang der Achse Start → Zielmitte
@@ -88,6 +96,20 @@ public static class AimTrialEvaluator
 
     /// <summary>Kürzere Reaktionszeiten gelten als vorweggenommen (Annahme, übliche Untergrenze für einfache Reaktionen).</summary>
     public static readonly TimeSpan MinimumReactionTime = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>
+    /// Toleranzen der ersten Bewegung als Anteil des Abstands, zusätzlich zum Zielradius: die erste schnelle Bewegung
+    /// endet normalerweise etwas vor dem Ziel und streut mit der Strecke. Projektannahmen (H), nach dem Pilot kalibrieren.
+    /// </summary>
+    public const double UndershootTolerance = 0.10;
+
+    public const double LateralTolerance = 0.05;
+
+    public const double OvershootTolerance = 0.05;
+
+    /// <summary>Fitts-Schwierigkeit (Shannon-Form) in bit.</summary>
+    public static double IndexOfDifficulty(double distance, double radius) =>
+        radius > 0 && distance > 0 ? Math.Log2((distance / (2 * radius)) + 1) : 0;
 
     /// <summary>Mindestzeitfenster für die Geschwindigkeitsberechnung, damit Ereignis-Jitter keine Spitzen erzeugt.</summary>
     private static readonly TimeSpan SpeedWindow = TimeSpan.FromMilliseconds(20);
@@ -134,7 +156,8 @@ public static class AimTrialEvaluator
             return new AimTrialEvaluation(
                 AimTrialOutcome.NoClick, DirectionOf(degrees), degrees, distance, reaction, IsAnticipated(reaction),
                 null, null, null, PeakSpeed(path), overshoot, overshootDistance, entries,
-                primary?.Along, primary?.Lateral, primary?.Undershoot ?? false, primary?.UndershootDistance ?? 0, primary?.LateralMiss ?? false);
+                primary?.Along, primary?.Lateral, primary?.Undershoot ?? false, primary?.UndershootDistance ?? 0, primary?.LateralMiss ?? false,
+                IndexOfDifficulty(distance, layout.TargetRadius));
         }
 
         var down = events[downIndex];
@@ -161,7 +184,8 @@ public static class AimTrialEvaluator
             primary?.Lateral,
             primary?.Undershoot ?? false,
             primary?.UndershootDistance ?? 0,
-            primary?.LateralMiss ?? false);
+            primary?.LateralMiss ?? false,
+            IndexOfDifficulty(distance, layout.TargetRadius));
     }
 
     public static AimDirection DirectionOf(double degrees) => NormalizeDegrees(degrees) switch
@@ -196,9 +220,9 @@ public static class AimTrialEvaluator
             }
         }
 
-        // Startet der Zeiger bereits im Ziel, ist Overshoot nicht definiert.
+        // Startet der Zeiger bereits im Ziel, ist Overshoot nicht definiert. Strecke ab dem Zielrand, gezählt erst über der Toleranz.
         var farEdge = distance + layout.TargetRadius;
-        if (distance <= layout.TargetRadius || maxProjection <= farEdge)
+        if (distance <= layout.TargetRadius || maxProjection <= farEdge + (OvershootTolerance * distance))
         {
             return (false, 0, entries);
         }
@@ -252,8 +276,9 @@ public static class AimTrialEvaluator
         var along = (px * ux) + (py * uy) - distance;
         var lateral = (px * -uy) + (py * ux);
         var nearEdge = -layout.TargetRadius;
-        var undershoot = along < nearEdge;
-        return (along, lateral, undershoot, undershoot ? nearEdge - along : 0, Math.Abs(lateral) > layout.TargetRadius);
+        var undershoot = along < nearEdge - (UndershootTolerance * distance);
+        var lateralMiss = Math.Abs(lateral) > layout.TargetRadius + (LateralTolerance * distance);
+        return (along, lateral, undershoot, undershoot ? nearEdge - along : 0, lateralMiss);
     }
 
     /// <summary>Geschwindigkeit je Ereignis über ein Fenster von mindestens <see cref="SpeedWindow"/>.</summary>

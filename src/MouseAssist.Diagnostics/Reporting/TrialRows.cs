@@ -126,6 +126,12 @@ public static class TrialRows
                 Add(metrics, MetricKeys.MovementTimeMs, e.MovementTime?.TotalMilliseconds);
                 Add(metrics, MetricKeys.ClickErrorPx, e.ClickError);
                 Add(metrics, MetricKeys.PeakSpeedPxPerS, e.PeakSpeed);
+                if (e.IndexOfDifficulty > 0)
+                {
+                    conditions[MetricKeys.IndexOfDifficultyBits] = e.IndexOfDifficulty;
+                }
+
+                Add(metrics, MetricKeys.ThroughputBitsPerS, e.Throughput);
                 metrics[MetricKeys.Overshoot] = e.Overshoot ? 1 : 0;
                 if (e.Overshoot)
                 {
