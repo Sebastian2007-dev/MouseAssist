@@ -19,12 +19,22 @@ internal interface ITargetSurface
 
 internal sealed class ElementSurface(FrameworkElement element) : ITargetSurface
 {
-    public double SurfaceWidth => element.ActualWidth;
+    public double SurfaceWidth
+    {
+        get
+        {
+            element.UpdateLayout();
+            return element.ActualWidth;
+        }
+    }
 
     public double SurfaceHeight => element.ActualHeight;
 
     public ScreenRect ToScreen(double left, double top, double width, double height)
     {
+        // Ausstehendes Layout erst anwenden: ändert sich z. B. die Zeilenzahl der Anweisung darüber, verschiebt sich
+        // die Fläche. Ohne diesen Schritt läge der gespeicherte Trefferbereich neben dem sichtbaren Ziel.
+        element.UpdateLayout();
         var topLeft = element.PointToScreen(new Point(left, top));
         var bottomRight = element.PointToScreen(new Point(left + width, top + height));
         return ScreenRect.FromEdges(
