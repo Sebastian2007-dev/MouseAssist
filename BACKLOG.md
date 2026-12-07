@@ -14,9 +14,10 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 - [ ] D07 Pilot durchführen, offene Probleme ergänzen; Baseline dokumentieren. (Vorbereitet: [PILOT.md](PILOT.md), Pilotangaben und Baseline-Export in der App; Durchführung offen.)
 
 ## Epic 1 – Native Einstellungen
-- [ ] W01 Native Einstellungen lesen und sichern.
-- [ ] W02 Kandidaten für Doppelklickzeit, Drag-Toleranz und Zeigergeschwindigkeit anbieten.
-- [ ] W03 Vorschau, Bestätigung und vollständige Rücknahme prüfen.
+- [x] W01 Native Einstellungen lesen und sichern.
+- [x] W02 Kandidaten für Doppelklickzeit, Drag-Toleranz und Zeigergeschwindigkeit anbieten.
+- [ ] W03 Vorschau, Bestätigung und vollständige Rücknahme prüfen. (Umgesetzt: Bestätigung, Nachtest, Vergleich, Zurücksetzen; Prüfung am echten System offen.)
+- [x] W04 Vorläufige Noten 1–6 je Test und gesamt.
 
 ## Epic 2 – Assistenz-Engine
 - [ ] A01 Zustandsautomat mit deterministischen Tests.

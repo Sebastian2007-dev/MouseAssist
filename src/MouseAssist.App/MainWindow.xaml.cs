@@ -6,6 +6,7 @@ using MouseAssist.App.Aiming;
 using MouseAssist.App.ClickTasks;
 using MouseAssist.App.Drag;
 using MouseAssist.App.ExplorerTasks;
+using MouseAssist.App.Improvements;
 using MouseAssist.App.Recording;
 using MouseAssist.App.Reporting;
 using MouseAssist.App.Shell;
@@ -27,8 +28,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         _theme = theme;
 
-        // Nur lesend; Windows-Einstellungen werden hier nicht verändert.
-        var thresholds = SystemGestureThresholds.Read();
+        // Bei jedem Teststart neu gelesen; geändert wird nur über MouseSettingsService nach Bestätigung.
+        Func<GestureThresholds> thresholds = SystemGestureThresholds.Read;
         var time = TimeProvider.System;
 
         TestDefinition[] tests =
@@ -83,8 +84,9 @@ public partial class MainWindow : Window
                 new AimTasksViewModel(time, thresholds)),
         ];
 
-        var report = new ReportViewModel(tests.Select(t => (Trials.IReportSource)t.Runner).ToArray(), () => ReadEnvironment(thresholds), ChooseExportFolder, time);
-        DataContext = new ShellViewModel(tests, report, new RecorderViewModel(time), theme, store, settings, thresholds);
+        var report = new ReportViewModel(tests.Select(t => (Trials.IReportSource)t.Runner).ToArray(), () => ReadEnvironment(SystemGestureThresholds.Read()), ChooseExportFolder, time);
+        var mouseSettings = new MouseSettingsService(new NativeMouseSettings(), MouseSettingsBackupStore.ForCurrentUser());
+        DataContext = new ShellViewModel(tests, report, new RecorderViewModel(time), theme, store, settings, mouseSettings);
 
         SourceInitialized += (_, _) => ApplyFrame();
         theme.Changed += (_, _) => ApplyFrame();

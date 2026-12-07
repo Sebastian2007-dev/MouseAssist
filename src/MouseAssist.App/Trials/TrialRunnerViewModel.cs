@@ -38,6 +38,8 @@ internal interface IReportSource
 /// <summary>Ein Test aus Sicht des Ablaufs: steuerbar und auswertbar.</summary>
 internal interface ITestRunner : ITrialRunner, IReportSource
 {
+    /// <summary>Windows-Schwellen, mit denen die letzte Sitzung bewertet wurde.</summary>
+    GestureThresholds Thresholds { get; }
 }
 
 /// <summary>
@@ -65,25 +67,24 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
     private string _taskName = string.Empty;
     private bool _startRequested;
     private MonotonicTimestamp? _presentAt;
+    private readonly Func<GestureThresholds> _readThresholds;
+    private GestureThresholds _thresholds;
+    private string _thresholdsText = string.Empty;
 
-    protected TrialRunnerViewModel(TimeProvider timeProvider, GestureThresholds thresholds, string startLabel)
+    /// <param name="readThresholds">Liest die aktuellen Windows-Schwellen; wird bei jedem Start aufgerufen.</param>
+    protected TrialRunnerViewModel(TimeProvider timeProvider, Func<GestureThresholds> readThresholds, string startLabel)
     {
+        ArgumentNullException.ThrowIfNull(readThresholds);
         _timeProvider = timeProvider;
-        Thresholds = thresholds;
+        _readThresholds = readThresholds;
+        _thresholds = readThresholds();
         StartLabel = startLabel;
         _instruction = $"Mit „{startLabel.Replace("_", string.Empty, StringComparison.Ordinal)}“ beginnen. Zuerst kommen einige Übungsversuche.";
         StartCommand = new RelayCommand(Start, () => !IsActive);
         PauseResumeCommand = new RelayCommand(PauseOrResume, () => IsActive);
         SkipCommand = new RelayCommand(Skip, () => Session?.State == TrialSessionState.Running && Session.HasActiveTrial);
         AbortCommand = new RelayCommand(Abort, () => IsActive);
-        ThresholdsText = string.Format(
-            CultureInfo.CurrentCulture,
-            "Bewertet mit den aktuellen Windows-Einstellungen: Doppelklickzeit {0:F0} ms, Doppelklick-Bereich {1}×{2} px, Ziehen ab {3}×{4} px.",
-            thresholds.DoubleClickTime.TotalMilliseconds,
-            thresholds.DoubleClickWidth,
-            thresholds.DoubleClickHeight,
-            thresholds.DragWidth,
-            thresholds.DragHeight);
+        UpdateThresholdsText();
     }
 
     public event EventHandler? ResultsChanged;
@@ -100,7 +101,7 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
 
     public RelayCommand AbortCommand { get; }
 
-    public string ThresholdsText { get; }
+    public string ThresholdsText { get => _thresholdsText; private set => SetProperty(ref _thresholdsText, value); }
 
     public ObservableCollection<string> SummaryLines { get; } = [];
 
@@ -124,7 +125,7 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
 
     public bool IsActive => Session?.State is TrialSessionState.Running or TrialSessionState.Paused;
 
-    protected GestureThresholds Thresholds { get; }
+    public GestureThresholds Thresholds => _thresholds;
 
     protected TrialSession<TSpec, TLayout, TEvaluation>? Session { get; private set; }
 
@@ -264,6 +265,8 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
     private void Start()
     {
         _seed = Environment.TickCount & int.MaxValue;
+        _thresholds = _readThresholds();
+        UpdateThresholdsText();
         Session = CreateSession(_seed);
         SummaryLines.Clear();
         Feedback = string.Empty;
@@ -386,6 +389,15 @@ internal abstract class TrialRunnerViewModel<TSpec, TLayout, TEvaluation> : Obse
         RefreshCommands();
         ResultsChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    private void UpdateThresholdsText() => ThresholdsText = string.Format(
+        CultureInfo.CurrentCulture,
+        "Bewertet mit den aktuellen Windows-Einstellungen: Doppelklickzeit {0:F0} ms, Doppelklick-Bereich {1}×{2} px, Ziehen ab {3}×{4} px.",
+        _thresholds.DoubleClickTime.TotalMilliseconds,
+        _thresholds.DoubleClickWidth,
+        _thresholds.DoubleClickHeight,
+        _thresholds.DragWidth,
+        _thresholds.DragHeight);
 
     private void RefreshCommands()
     {

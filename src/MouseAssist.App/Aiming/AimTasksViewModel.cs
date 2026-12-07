@@ -13,7 +13,7 @@ namespace MouseAssist.App.Aiming;
 /// genau wie möglich anklicken. Misst Reaktionszeit, Treffer, Overshoot je Richtung.
 /// Bekannte Grenze: das Erscheinen wird beim Setzen des Ziels gestempelt, die Bildschirmausgabe folgt etwa ein Bild später.
 /// </summary>
-internal sealed class AimTasksViewModel(TimeProvider timeProvider, GestureThresholds thresholds)
+internal sealed class AimTasksViewModel(TimeProvider timeProvider, Func<GestureThresholds> thresholds)
     : TrialRunnerViewModel<AimTrialSpec, AimTrialLayout, AimTrialEvaluation>(timeProvider, thresholds, "Zielen _starten")
 {
     private bool _isTargetVisible;

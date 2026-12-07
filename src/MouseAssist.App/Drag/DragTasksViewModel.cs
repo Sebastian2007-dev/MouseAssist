@@ -12,7 +12,7 @@ namespace MouseAssist.App.Drag;
 /// Drag-Aufgabe (D05): blaues Quadrat in die grüne Zone ziehen. Wie in Windows folgt das Objekt dem Zeiger erst,
 /// wenn die Bewegung die Drag-Schwelle überschreitet.
 /// </summary>
-internal sealed class DragTasksViewModel(TimeProvider timeProvider, GestureThresholds thresholds)
+internal sealed class DragTasksViewModel(TimeProvider timeProvider, Func<GestureThresholds> thresholds)
     : TrialRunnerViewModel<DragTrialSpec, DragTrialLayout, DragTrialEvaluation>(timeProvider, thresholds, "Ziehaufgaben _starten")
 {
     private bool _isVisible;

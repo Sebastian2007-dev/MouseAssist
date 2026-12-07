@@ -13,7 +13,7 @@ namespace MouseAssist.App.ExplorerTasks;
 /// Die Darstellung wird nach jedem Ereignis aus <see cref="ExplorerSimulator"/> abgeleitet, damit die Testperson
 /// dieselben Folgen sieht, die der echte Explorer hätte. Es werden keine echten Dateien verwendet.
 /// </summary>
-internal sealed class ExplorerTasksViewModel(TimeProvider timeProvider, GestureThresholds thresholds)
+internal sealed class ExplorerTasksViewModel(TimeProvider timeProvider, Func<GestureThresholds> thresholds)
     : TrialRunnerViewModel<ExplorerTrialSpec, ExplorerLayout, ExplorerTrialEvaluation>(timeProvider, thresholds, "Explorer-Aufgaben _starten")
 {
     private const double RowHeight = 40;

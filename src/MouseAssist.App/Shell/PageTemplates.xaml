@@ -62,6 +62,21 @@
         </Setter>
     </Style>
 
+    <!-- Note eines Tests (DataContext: TestResult). -->
+    <DataTemplate x:Key="GradeBadge" DataType="{x:Type shell:TestResult}">
+        <Border Width="92" CornerRadius="12" Padding="8,8,8,10" Background="{DynamicResource App.AccentSoft}"
+                Visibility="{Binding HasGrade, Converter={StaticResource BoolToVisibility}}" ToolTipService.InitialShowDelay="200">
+            <Border.ToolTip>
+                <ItemsControl ItemsSource="{Binding GradeParts}" />
+            </Border.ToolTip>
+            <StackPanel HorizontalAlignment="Center">
+                <TextBlock Text="NOTE" Style="{StaticResource Text.Overline}" HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding GradeText}" FontSize="30" FontWeight="SemiBold" Foreground="{DynamicResource App.Accent}" HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding GradeWord}" Style="{StaticResource Text.Caption}" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Border>
+    </DataTemplate>
+
     <!-- Kennzahl-Karte -->
     <DataTemplate x:Key="ResultCardTemplate" DataType="{x:Type shell:ResultCard}">
         <Border Style="{StaticResource Card}" Margin="0,0,14,14" MinWidth="190" Padding="20,18">
@@ -220,11 +235,28 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Style="{StaticResource Page.Root}" MaxWidth="980" Margin="0,16,0,24">
                 <TextBlock Text="KURZAUSWERTUNG" Style="{StaticResource Text.Overline}" Margin="0,0,0,10" />
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                    <ContentPresenter Content="{Binding Test.Icon}" ContentTemplate="{StaticResource IconBadge}" Margin="0,0,16,0" />
-                    <TextBlock Text="{Binding Test.Title}" Style="{StaticResource Text.Display}" VerticalAlignment="Center" />
-                </StackPanel>
-                <TextBlock Text="{Binding Result.ShortLine}" Style="{StaticResource Text.Subtle}" FontSize="18" Margin="0,0,0,22" />
+                <DockPanel Margin="0,0,0,22">
+                    <ContentPresenter DockPanel.Dock="Right" Content="{Binding Result}" ContentTemplate="{StaticResource GradeBadge}" VerticalAlignment="Top" />
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <ContentPresenter Content="{Binding Test.Icon}" ContentTemplate="{StaticResource IconBadge}" Margin="0,0,16,0" />
+                            <TextBlock Text="{Binding Test.Title}" Style="{StaticResource Text.Display}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Result.ShortLine}" Style="{StaticResource Text.Subtle}" FontSize="18" />
+                        <ItemsControl ItemsSource="{Binding Result.GradeParts}" Focusable="False" Margin="0,6,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Style="{StaticResource Text.Caption}" FontSize="14" Margin="0,0,18,0" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DockPanel>
 
                 <ItemsControl ItemsSource="{Binding Result.Cards}" ItemTemplate="{StaticResource ResultCardTemplate}" Focusable="False">
                     <ItemsControl.ItemsPanel>
@@ -296,7 +328,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <TextBlock Style="{StaticResource Text.Caption}" Margin="0,10,0,0"
-                           Text="Die Werte beschreiben nur diesen Durchgang. Sie sind keine Diagnose und keine Bewertung." />
+                           Text="Die Werte beschreiben nur diesen Durchgang. Die Note nutzt vorläufige Grenzen ohne Vergleichswerte und ist keine Diagnose." />
 
                 <DockPanel Margin="0,24,0,0">
                     <Button DockPanel.Dock="Right" Style="{StaticResource Button.Accent}" Content="{Binding NextLabel}" Command="{Binding NextCommand}" IsDefault="True" />
@@ -310,14 +342,28 @@
     <DataTemplate DataType="{x:Type shell:SummaryPage}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Style="{StaticResource Page.Root}" MaxWidth="980" Margin="0,16,0,24">
-                <TextBlock Text="Geschafft!" Style="{StaticResource Text.Display}" />
-                <TextBlock Text="Vielen Dank. Hier ist die Übersicht aller Tests." Style="{StaticResource Text.Subtle}" FontSize="18" Margin="0,8,0,22" />
+                <DockPanel Margin="0,0,0,22">
+                    <Border DockPanel.Dock="Right" CornerRadius="14" Padding="18,10" Background="{DynamicResource App.Accent}"
+                            Visibility="{Binding HasOverallGrade, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="GESAMTNOTE" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource App.OnAccent}" HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding OverallGradeText}" FontSize="36" FontWeight="SemiBold" Foreground="{DynamicResource App.OnAccent}" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <StackPanel>
+                        <TextBlock Text="Geschafft!" Style="{StaticResource Text.Display}" />
+                        <TextBlock Text="Vielen Dank. Hier ist die Übersicht aller Tests." Style="{StaticResource Text.Subtle}" FontSize="18" Margin="0,8,0,0" />
+                        <TextBlock Text="Noten 1–6 nach vorläufigen Grenzen (100 % gelungen = 1,0; je 10 Prozentpunkte weniger eine Note). Fahren Sie über eine Note für die Teilnoten."
+                                   Style="{StaticResource Text.Caption}" Margin="0,6,0,0" />
+                    </StackPanel>
+                </DockPanel>
                 <ItemsControl ItemsSource="{Binding Entries}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="20,16">
                                 <DockPanel>
                                     <ContentPresenter Content="{Binding Test.Icon}" ContentTemplate="{StaticResource IconBadge}" Margin="0,0,16,0" VerticalAlignment="Top" />
+                                    <ContentPresenter DockPanel.Dock="Right" Content="{Binding Result}" ContentTemplate="{StaticResource GradeBadge}" VerticalAlignment="Top" Margin="12,0,0,0" />
                                     <StackPanel>
                                         <TextBlock Text="{Binding Test.Title}" Style="{StaticResource Text.Subtitle}" />
                                         <TextBlock Text="{Binding Result.ShortLine}" Style="{StaticResource Text.Subtle}" Margin="0,0,0,10" />
@@ -358,8 +404,156 @@
                 </Border>
 
                 <DockPanel Margin="0,24,0,0">
-                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Accent}" Content="Zur _Startseite" Command="{Binding HomeCommand}" IsDefault="True" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Accent}" Content="_Verbesserungen ansehen" Command="{Binding ImproveCommand}" IsDefault="True" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="Zur _Startseite" Command="{Binding HomeCommand}" Margin="0,0,12,0" />
                     <Button Style="{StaticResource Button.Subtle}" Content="_Erweitert" Command="{Binding AdvancedCommand}" HorizontalAlignment="Left" />
+                </DockPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+    <!-- ===== Verbesserungen ===== -->
+    <DataTemplate DataType="{x:Type shell:ImprovementsPage}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Style="{StaticResource Page.Root}" MaxWidth="980" Margin="0,16,0,24">
+                <TextBlock Text="VERBESSERUNGEN" Style="{StaticResource Text.Overline}" Margin="0,0,0,10" />
+                <TextBlock Text="Was wir an Ihrer Maus anpassen können" Style="{StaticResource Text.Display}" />
+                <TextBlock Style="{StaticResource Text.Subtle}" FontSize="18" Margin="0,8,0,22" TextWrapping="Wrap"
+                           Text="Aus Ihren Ergebnissen abgeleitete Windows-Einstellungen. Nichts wird ohne Ihre Bestätigung geändert; danach wiederholen Sie die betroffenen Tests und sehen den Vergleich." />
+
+                <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type shell:ImprovementItem}">
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="20,16">
+                                <DockPanel>
+                                    <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,4,14,0"
+                                              AutomationProperties.Name="{Binding Recommendation.Title}" />
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Recommendation.Title}" Style="{StaticResource Text.Subtitle}" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,8">
+                                            <Border Background="{DynamicResource App.CardAlt}" CornerRadius="8" Padding="12,6">
+                                                <TextBlock Text="{Binding Recommendation.CurrentText}" Style="{StaticResource Text.Body}" />
+                                            </Border>
+                                            <TextBlock Text="&#xE72A;" Style="{StaticResource Icon}" FontSize="16" Margin="12,0" />
+                                            <Border Background="{DynamicResource App.AccentSoft}" CornerRadius="8" Padding="12,6">
+                                                <TextBlock Text="{Binding Recommendation.ProposedText}" Style="{StaticResource Text.Body}" FontWeight="SemiBold" Foreground="{DynamicResource App.Accent}" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Recommendation.Reason}" Style="{StaticResource Text.Subtle}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding HasNoItems, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="Keine Änderung vorgeschlagen" Style="{StaticResource Text.Subtitle}" />
+                        <TextBlock Style="{StaticResource Text.Subtle}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                   Text="Aus den bisherigen Ergebnissen lässt sich keine Windows-Einstellung ableiten, die sicher hilft – entweder lief es ohne Häufung von Fehlern oder es gibt zu wenige Versuche." />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Visibility="{Binding HasNotes, Converter={StaticResource BoolToVisibility}}" Margin="0,6,0,0">
+                    <TextBlock Text="Hinweise" Style="{StaticResource Text.Subtitle}" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Notes}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,0,0,8">
+                                    <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="15" Margin="0,4,12,0" VerticalAlignment="Top" />
+                                    <TextBlock Text="{Binding}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <TextBlock Style="{StaticResource Text.Caption}" Margin="0,10,0,0" TextWrapping="Wrap"
+                           Text="Vorschläge sind Kandidaten nach vorläufigen Regeln, keine Wirkungszusage. Die ursprünglichen Einstellungen werden vor der ersten Änderung gesichert." />
+                <TextBlock Text="{Binding StatusText}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource App.Warn}" Margin="0,10,0,0" TextWrapping="Wrap" />
+
+                <DockPanel Margin="0,24,0,0">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Accent}" Content="Übernehmen und _nachtesten" Command="{Binding ApplyCommand}"
+                            Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibility}}" IsDefault="True" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="_Ohne Änderung zur Startseite" Command="{Binding DoneCommand}" Margin="0,0,12,0" />
+                    <Button Style="{StaticResource Button.Subtle}" Content="Ursprüngliche Einstellungen _wiederherstellen" Command="{Binding RestoreCommand}" HorizontalAlignment="Left"
+                            Visibility="{Binding SettingsChanged, Converter={StaticResource BoolToVisibility}}" />
+                </DockPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+    <!-- ===== Vorher/Nachher ===== -->
+    <DataTemplate DataType="{x:Type shell:ComparisonPage}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Style="{StaticResource Page.Root}" MaxWidth="980" Margin="0,16,0,24">
+                <TextBlock Text="VERGLEICH" Style="{StaticResource Text.Overline}" Margin="0,0,0,10" />
+                <TextBlock Text="Vorher und nachher" Style="{StaticResource Text.Display}" />
+                <ItemsControl ItemsSource="{Binding Changes}" Focusable="False" Margin="0,10,0,18">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,0,0,4">
+                                <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="14" Margin="0,3,10,0" VerticalAlignment="Top" />
+                                <TextBlock Text="{Binding}" Style="{StaticResource Text.Subtle}" FontSize="16" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <ItemsControl ItemsSource="{Binding Entries}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type shell:ComparisonEntry}">
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="20,16">
+                                <DockPanel>
+                                    <ContentPresenter Content="{Binding Test.Icon}" ContentTemplate="{StaticResource IconBadge}" Margin="0,0,16,0" VerticalAlignment="Top" />
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ContentPresenter Content="{Binding Before}" ContentTemplate="{StaticResource GradeBadge}" />
+                                        <TextBlock Text="&#xE72A;" Style="{StaticResource Icon}" FontSize="18" Margin="12,0" VerticalAlignment="Center" />
+                                        <ContentPresenter Content="{Binding After}" ContentTemplate="{StaticResource GradeBadge}" />
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Test.Title}" Style="{StaticResource Text.Subtitle}" />
+                                        <TextBlock Style="{StaticResource Text.Subtle}" Margin="0,4,0,0">
+                                            <Run Text="Vorher:" /> <Run Text="{Binding Before.ShortLine, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock Style="{StaticResource Text.Subtle}">
+                                            <Run Text="Nachher:" /> <Run Text="{Binding After.ShortLine, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Change}" FontWeight="SemiBold" Margin="0,6,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsBetter}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource App.Good}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsWorse}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource App.Warn}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Style="{StaticResource Card}" Margin="0,6,0,0" Background="{DynamicResource App.AccentSoft}" BorderThickness="0">
+                    <DockPanel>
+                        <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="18" Margin="0,2,12,0" VerticalAlignment="Top" />
+                        <TextBlock Text="{Binding Verdict}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" />
+                    </DockPanel>
+                </Border>
+                <TextBlock Style="{StaticResource Text.Caption}" Margin="0,10,0,0" TextWrapping="Wrap"
+                           Text="Ein einzelner Durchgang schwankt; kleine Unterschiede sind oft Zufall. „Zurücksetzen“ stellt die Einstellungen von vor MouseAssist wieder her – auch später jederzeit über die Startseite." />
+
+                <DockPanel Margin="0,24,0,0">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Accent}" Content="{Binding AdjustLabel}" Command="{Binding AdjustCommand}" IsDefault="True" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="Einstellungen _behalten" Command="{Binding KeepCommand}" Margin="0,0,12,0" />
+                    <Button Style="{StaticResource Button.Subtle}" Content="Alles _zurücksetzen" Command="{Binding RestoreCommand}" HorizontalAlignment="Left" />
                 </DockPanel>
             </StackPanel>
         </ScrollViewer>
@@ -371,6 +565,27 @@
             <StackPanel Style="{StaticResource Page.Root}" MaxWidth="1000" Margin="0,16,0,24">
                 <TextBlock Text="Was möchten Sie testen?" Style="{StaticResource Text.Display}" />
                 <TextBlock Text="Starten Sie den kompletten Durchlauf oder wählen Sie einen einzelnen Test." Style="{StaticResource Text.Subtle}" FontSize="18" Margin="0,8,0,22" />
+
+                <Border Style="{StaticResource Card}" Margin="0,0,14,16" Background="{DynamicResource App.AccentSoft}" BorderThickness="0"
+                        Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}">
+                    <DockPanel>
+                        <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="18" Margin="0,2,12,0" VerticalAlignment="Top" />
+                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource Text.Body}" />
+                    </DockPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,14,16"
+                        Visibility="{Binding SettingsChanged, Converter={StaticResource BoolToVisibility}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="_Ursprüngliche wiederherstellen" Command="{Binding RestoreCommand}" VerticalAlignment="Center" />
+                        <TextBlock Text="&#xE713;" Style="{StaticResource Icon}" FontSize="22" Margin="0,2,14,0" VerticalAlignment="Top" />
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Angepasste Mauseinstellungen sind aktiv" Style="{StaticResource Text.Subtitle}" />
+                            <TextBlock Text="MouseAssist hat Windows-Einstellungen geändert. Die ursprünglichen Werte sind gesichert und lassen sich jederzeit vollständig zurückholen."
+                                       Style="{StaticResource Text.Subtle}" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
 
                 <Button Style="{StaticResource Button.Tile}" Command="{Binding StartGuidedCommand}" Margin="0,0,14,16"
                         Background="{DynamicResource App.Accent}" Foreground="{DynamicResource App.OnAccent}" BorderBrush="{DynamicResource App.Accent}"
@@ -417,6 +632,13 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE897;" FontFamily="{StaticResource IconFont}" Margin="0,2,8,0" FontSize="14" />
                             <TextBlock Text="Einführung erneut ansehen" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource Button.Subtle}" Command="{Binding ImproveCommand}"
+                            Visibility="{Binding HasAnyResult, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE9F5;" FontFamily="{StaticResource IconFont}" Margin="0,2,8,0" FontSize="14" />
+                            <TextBlock Text="Verbesserungen vorschlagen" />
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource Button.Subtle}" Command="{Binding AdvancedCommand}">

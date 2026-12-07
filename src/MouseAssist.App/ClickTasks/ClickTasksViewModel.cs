@@ -8,7 +8,7 @@ using MouseAssist.Diagnostics.Trials;
 namespace MouseAssist.App.ClickTasks;
 
 /// <summary>Klickaufgaben (D04): ein Ziel, als Kreis (Einzelklick) oder Ordner (Doppelklick, getrennte Klicks).</summary>
-internal sealed class ClickTasksViewModel(TimeProvider timeProvider, GestureThresholds thresholds)
+internal sealed class ClickTasksViewModel(TimeProvider timeProvider, Func<GestureThresholds> thresholds)
     : TrialRunnerViewModel<ClickTrialSpec, ScreenRect, ClickTrialEvaluation>(timeProvider, thresholds, "Klickaufgaben _starten")
 {
     private bool _isTargetVisible;

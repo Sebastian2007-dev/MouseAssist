@@ -25,6 +25,16 @@ Anzahl und Dauer sind vorgeschlagene Startwerte. Pausen jederzeit, keine erzwung
 - Zielen: Reaktionszeit = Erscheinen bis Bewegung > 3 px vom Start (unter 100 ms = vorweggenommen, nicht gewertet); Overshoot = Zeigerprojektion auf die Achse Start → Zielmitte überschreitet Abstand + Radius vor dem Klick; Ende der ersten Bewegung = erster Punkt nach der Spitzengeschwindigkeit (20-ms-Fenster) mit < 20 % davon, gewertet wird die Position davor; zu kurz = dort Projektion vor Abstand − Radius (Strecke bis zum vorderen Rand); seitlich daneben = dort Abstand zur Achse > Radius (Seite relativ zur Bewegungsrichtung); Richtung in 90°-Sektoren.
 - Zielerfassungszeit, Median/P90; subjektive Anstrengung und Zufriedenheit auf verständlicher Skala 1–5.
 - Werte mit physischer Pixel-/DPI-Konfiguration dokumentieren; Gerätewechsel nicht ungeprüft zusammenfassen.
+- Noten (vorläufig, ohne Vergleichswerte; `Diagnostics.Grading.TestGrades`): Erfolgsquote → Note 1 + (1 − Quote) · 10, begrenzt 1–6 (100 % = 1,0; 90 % = 2,0; ≤ 50 % = 6,0). Teilaufgaben gleich gewichtet. Zielen: Mittel aus Trefferquote und Anteil sauberer erster Bewegungen (ohne Overshoot/zu kurz/seitlich), letzterer 1 + (1 − Anteil) · 5. Gesamtnote = Mittel der Testnoten. Grenzen nach Pilot anpassen.
+
+## 3a. Einstellungsvorschläge (W02, vorläufige Regeln)
+Mindestens 5 gewertete Versuche je Teilaufgabe; reagiert wird ab 2 Fehlern einer Art und ≥ 10 % (Drag-Schwelle ≥ 5 %). `Diagnostics.Recommendations.SettingsRecommender`:
+- Doppelklickzeit kürzer: getrennte Klicks oft als Doppelklick gewertet → Kandidat = P95 der Doppelklickintervalle + 50 ms, auf 50 ms aufgerundet, 200–900 ms; nur wenn kürzer als aktuell, sonst Hinweis „längere Pause“.
+- Doppelklickzeit länger: Doppelklicks oft zu langsam → gleicher Kandidat; entfällt, wenn danach > 20 % der getrennten Klickpaare verschmelzen würden (Gegenaufgabe).
+- Doppelklick-Bereich: zweiter Klick oft zu weit → 2 · P95 Ortsabstand + 2 px, höchstens 16.
+- Drag-Schwelle: Klicks lösten oft Ziehen aus → P95 Klickdrift · 1,2 + 1, höchstens 16; Nachtest mit Ziehen-Test.
+- Zeiger: Overshoot ≥ 25 % bei aktiver Zeigerbeschleunigung → ausschalten; sonst Overshoot ≥ 30 % und > zu kurz → Geschwindigkeit −2; zu kurz ≥ 40 % und Overshoot < 15 % → +2. Seitlich daneben ≥ 30 % nur Hinweis.
+Pixelwerte werden über die System-DPI in Windows-Einheiten umgerechnet. Ablauf: Vorschlag → Bestätigung → Sicherung der Originalwerte (einmalig) → Nachtest der betroffenen Tests → Vergleich der Noten (Änderung > 0,05). Verschlechtert → Runde zurücknehmen und ohne diese Vorschläge neu vorschlagen; sonst mit den Nachtestdaten weiter anpassen oder behalten. Ein Durchgang ist kein Wirksamkeitsnachweis (vgl. §4).
 
 ## 4. Experiment
 A = bestehende Einstellungen; B = native Optimierung oder ein einzelner Filter. Erst Übung, dann A/B-Blöcke in wechselnder Reihenfolge (AB/BA), möglichst an mehreren Tagen. Gleiche Zielgrößen und vergleichbare Distanzen, randomisierte Reihenfolge innerhalb der Blöcke. Parameter auf Kalibrierungsdaten wählen, auf separaten Versuchen validieren. Mehrere Filter erst danach gemeinsam prüfen.

@@ -1,9 +1,12 @@
+using System.Globalization;
+using MouseAssist.App.Improvements;
 using MouseAssist.App.Infrastructure;
 using MouseAssist.App.Recording;
 using MouseAssist.App.Reporting;
 using MouseAssist.App.Theme;
-using MouseAssist.Core.Input;
+using MouseAssist.Diagnostics.Recommendations;
 using MouseAssist.Storage.Settings;
+using MouseAssist.Windows.Settings;
 
 namespace MouseAssist.App.Shell;
 
@@ -19,7 +22,8 @@ internal sealed class ShellViewModel : ObservableObject
     private readonly RecorderViewModel _recorder;
     private readonly ThemeManager _theme;
     private readonly JsonAppSettingsStore _store;
-    private readonly GestureThresholds _thresholds;
+    private readonly MouseSettingsService _mouseSettings;
+    private string _homeStatus = string.Empty;
     private AppSettings _settings;
     private List<(Func<PageViewModel> Create, int Step)> _flow = [];
     private int _flowIndex;
@@ -33,7 +37,7 @@ internal sealed class ShellViewModel : ObservableObject
         ThemeManager theme,
         JsonAppSettingsStore store,
         AppSettings settings,
-        GestureThresholds thresholds)
+        MouseSettingsService mouseSettings)
     {
         _tests = tests;
         _report = report;
@@ -41,7 +45,7 @@ internal sealed class ShellViewModel : ObservableObject
         _theme = theme;
         _store = store;
         _settings = settings;
-        _thresholds = thresholds;
+        _mouseSettings = mouseSettings;
 
         Steps = [new StepItem("Start"), .. tests.Select(t => new StepItem(t.Title)), new StepItem("Ergebnis")];
         ToggleThemeCommand = new RelayCommand(ToggleTheme);
@@ -109,7 +113,14 @@ internal sealed class ShellViewModel : ObservableObject
             AddTestPages(flow, test, position, nextLabel, step: i + 1, skipTo: () => SkipToAfterTest(test));
         }
 
-        flow.Add((() => new SummaryPage(SummaryEntries(), _report, new RelayCommand(() => { CompleteIntro(); GoHome(); }), new RelayCommand(ShowAdvanced)), _tests.Count + 1));
+        flow.Add((
+            () => new SummaryPage(
+                SummaryEntries(),
+                _report,
+                new RelayCommand(() => { CompleteIntro(); GoHome(); }),
+                new RelayCommand(ShowAdvanced),
+                new RelayCommand(() => { CompleteIntro(); ShowImprovements(); })),
+            _tests.Count + 1));
         Run(flow, guided: true);
     }
 
@@ -127,7 +138,7 @@ internal sealed class ShellViewModel : ObservableObject
         flow.Add((
             () => new TestResultPage(
                 test,
-                TestResults.Build(test.Key, test.Runner.CreateSessionReport(), _thresholds),
+                TestResults.Build(test.Key, test.Runner.CreateSessionReport(), test.Runner.Thresholds),
                 nextLabel,
                 new RelayCommand(NextOrHome),
                 new RelayCommand(RepeatTest)),
@@ -207,7 +218,95 @@ internal sealed class ShellViewModel : ObservableObject
             new RelayCommand(() => StartGuided(withIntro: false)),
             new RelayCommand<TestDefinition>(StartSingle),
             new RelayCommand(ShowAdvanced),
-            new RelayCommand(() => StartGuided(withIntro: true)));
+            new RelayCommand(() => StartGuided(withIntro: true)),
+            new RelayCommand(ShowImprovements),
+            new RelayCommand(RestoreAndGoHome),
+            _mouseSettings.HasBackup,
+            _homeStatus);
+        _homeStatus = string.Empty;
+    }
+
+    /// <summary>Vorschläge aus allen bisherigen Ergebnissen; ohne Bestätigung wird nichts geändert.</summary>
+    private void ShowImprovements() => ShowImprovements([], string.Empty);
+
+    /// <param name="exclude">In dieser Runde nicht erneut vorschlagen (eben zurückgenommen).</param>
+    private void ShowImprovements(HashSet<MouseSettingKind> exclude, string status)
+    {
+        _flow = [];
+        IsGuided = false;
+        Steps.Mark(-1);
+        var rows = _tests.SelectMany(t => t.Runner.CreateSessionReport()?.Trials ?? []).ToArray();
+        var result = SettingsRecommender.Recommend(rows, _mouseSettings.Read(), NativeMouseSettings.PixelsPerUnit);
+        result = result with { Recommendations = result.Recommendations.Where(r => !exclude.Contains(r.Kind)).ToArray() };
+        ImprovementsPage? page = null;
+        page = new ImprovementsPage(
+            result,
+            _mouseSettings.HasBackup,
+            selected => ApplyAndRecheck(selected, page!),
+            new RelayCommand(RestoreAndGoHome),
+            new RelayCommand(GoHome))
+        {
+            StatusText = status,
+        };
+        CurrentPage = page;
+    }
+
+    /// <summary>Ausgewählte Vorschläge anwenden, betroffene Tests wiederholen, danach vergleichen.</summary>
+    private void ApplyAndRecheck(IReadOnlyList<SettingRecommendation> selected, ImprovementsPage page)
+    {
+        var current = _mouseSettings.Read();
+        var target = selected.Aggregate(current, (settings, r) => r.ApplyTo(settings));
+        var affected = _tests.Where(t => selected.Any(r => r.RecheckTests.Contains(t.Key))).ToArray();
+        var before = affected.ToDictionary(t => t, t => TestResults.Build(t.Key, t.Runner.CreateSessionReport(), t.Runner.Thresholds));
+        if (_mouseSettings.Apply(target) is { } error)
+        {
+            page.StatusText = error;
+            return;
+        }
+
+        var changes = selected.Select(r => string.Format(CultureInfo.CurrentCulture, "{0}: {1} → {2}", r.Title, r.CurrentText, r.ProposedText)).ToArray();
+        var flow = new List<(Func<PageViewModel>, int)>();
+        for (var i = 0; i < affected.Length; i++)
+        {
+            var test = affected[i];
+            var position = string.Format(CultureInfo.CurrentCulture, "Nachtest {0} von {1} – mit den neuen Einstellungen", i + 1, affected.Length);
+            var nextLabel = i < affected.Length - 1 ? "Weiter zum nächsten Nachtest" : "Zum Vergleich";
+            AddTestPages(flow, test, position, nextLabel, step: 0, skipTo: () => SkipToAfterTest(test));
+        }
+
+        flow.Add((
+            () => new ComparisonPage(
+                affected.Select(t => new ComparisonEntry(t, before[t], TestResults.Build(t.Key, t.Runner.CreateSessionReport(), t.Runner.Thresholds))).ToArray(),
+                changes,
+                new RelayCommand(() => { _homeStatus = "Die neuen Einstellungen sind aktiv. Sie können sie auf der Startseite jederzeit zurücksetzen."; GoHome(); }),
+                new RelayCommand(RestoreAndGoHome),
+                new RelayCommand(() => AdjustAgain(current, selected))),
+            0));
+        Run(flow, guided: false);
+    }
+
+    /// <summary>
+    /// Nächste Runde: Bei Verschlechterung wird die letzte Runde zurückgenommen und ihre Vorschläge ausgelassen; sonst
+    /// wird mit den neuen Ergebnissen (Nachtest ersetzt die alten Daten dieses Tests) neu vorgeschlagen.
+    /// </summary>
+    private void AdjustAgain(Core.Settings.MouseSettings previous, IReadOnlyList<SettingRecommendation> tried)
+    {
+        if (CurrentPage is ComparisonPage { AnyWorse: true })
+        {
+            var error = _mouseSettings.RevertTo(previous);
+            ShowImprovements(
+                tried.Select(r => r.Kind).ToHashSet(),
+                error ?? "Die letzte Änderung wurde zurückgenommen. Hinweis: Die Ergebnisse der Nachtests stammen noch von der zurückgenommenen Einstellung.");
+            return;
+        }
+
+        ShowImprovements();
+    }
+
+    private void RestoreAndGoHome()
+    {
+        _homeStatus = _mouseSettings.Restore() ?? "Die ursprünglichen Windows-Einstellungen sind wiederhergestellt.";
+        GoHome();
     }
 
     private void ShowAdvanced()
@@ -219,7 +318,7 @@ internal sealed class ShellViewModel : ObservableObject
     }
 
     private List<SummaryEntry> SummaryEntries() =>
-        _tests.Select(t => new SummaryEntry(t, TestResults.Build(t.Key, t.Runner.CreateSessionReport(), _thresholds))).ToList();
+        _tests.Select(t => new SummaryEntry(t, TestResults.Build(t.Key, t.Runner.CreateSessionReport(), t.Runner.Thresholds))).ToList();
 
     private void CompleteIntro()
     {

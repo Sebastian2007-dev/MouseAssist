@@ -7,6 +7,7 @@ using MouseAssist.Diagnostics.Aiming;
 using MouseAssist.Diagnostics.Clicks;
 using MouseAssist.Diagnostics.Drag;
 using MouseAssist.Diagnostics.Explorer;
+using MouseAssist.Diagnostics.Grading;
 using MouseAssist.Diagnostics.Reporting;
 
 namespace MouseAssist.App.Shell;
@@ -20,15 +21,30 @@ internal sealed record DirectionCell(double Rate, string ValueText, string Capti
 /// <summary>Abweichungen je Bewegungsrichtung (Zielen).</summary>
 internal sealed record DirectionBar(string Label, string Arrow, DirectionCell Over, DirectionCell Under, DirectionCell Lateral);
 
-/// <summary>Kurzauswertung eines Tests. Neutral formuliert; keine Bewertung als gut/schlecht, keine Diagnose.</summary>
+/// <summary>Kurzauswertung eines Tests mit vorläufiger Note (<see cref="TestGrades"/>); keine Diagnose.</summary>
 internal sealed record TestResult(
     bool HasData,
     string ShortLine,
     IReadOnlyList<ResultCard> Cards,
     IReadOnlyList<string> Details,
-    IReadOnlyList<DirectionBar> Directions)
+    IReadOnlyList<DirectionBar> Directions,
+    TestGrade? Grade = null)
 {
     public bool HasDirections => Directions.Count > 0;
+
+    public bool HasGrade => Grade is not null;
+
+    /// <summary>z. B. „2,3“.</summary>
+    public string GradeText => Grade is null ? "–" : FormatGrade(Grade.Value);
+
+    public string GradeWord => Grade?.Word ?? string.Empty;
+
+    /// <summary>Teilnoten, z. B. „Doppelklick 95 % → 1,5“.</summary>
+    public IReadOnlyList<string> GradeParts => Grade is null
+        ? []
+        : Grade.Parts.Select(p => string.Format(CultureInfo.CurrentCulture, "{0}: {1:P0} → {2}", p.Label, p.Rate, FormatGrade(p.Grade))).ToArray();
+
+    public static string FormatGrade(double grade) => grade.ToString("0.0", CultureInfo.CurrentCulture);
 
     public static TestResult Empty { get; } = new(false, "Noch nicht durchgeführt", [], [], []);
 }
@@ -46,7 +62,7 @@ internal static class TestResults
         }
 
         var stats = TaskStatistics.Compute(session.Trials);
-        return testKey switch
+        var result = testKey switch
         {
             "clicks" => Clicks(stats, thresholds),
             "drag" => Drag(stats),
@@ -54,6 +70,7 @@ internal static class TestResults
             "aim" => Aim(stats, session.Trials),
             _ => TestResult.Empty,
         };
+        return result.HasData ? result with { Grade = TestGrades.Grade(testKey, session.Trials) } : result;
     }
 
     private static TestResult Clicks(IReadOnlyList<TaskStatistics> stats, GestureThresholds thresholds)

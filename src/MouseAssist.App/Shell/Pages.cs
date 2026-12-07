@@ -3,6 +3,8 @@ using System.Windows.Input;
 using MouseAssist.App.Infrastructure;
 using MouseAssist.App.Recording;
 using MouseAssist.App.Reporting;
+using MouseAssist.Diagnostics.Grading;
+using MouseAssist.Diagnostics.Recommendations;
 
 namespace MouseAssist.App.Shell;
 
@@ -66,9 +68,15 @@ internal sealed class TestResultPage(TestDefinition test, TestResult result, str
 
 internal sealed record SummaryEntry(TestDefinition Test, TestResult Result);
 
-internal sealed class SummaryPage(IReadOnlyList<SummaryEntry> entries, ReportViewModel report, ICommand home, ICommand advanced) : PageViewModel
+internal sealed class SummaryPage(IReadOnlyList<SummaryEntry> entries, ReportViewModel report, ICommand home, ICommand advanced, ICommand improve) : PageViewModel
 {
     public IReadOnlyList<SummaryEntry> Entries => entries;
+
+    public string OverallGradeText => TestGrades.Overall(entries.Select(e => e.Result.Grade)) is { } g ? TestResult.FormatGrade(g) : "–";
+
+    public bool HasOverallGrade => entries.Any(e => e.Result.HasGrade);
+
+    public ICommand ImproveCommand => improve;
 
     public ReportViewModel Report => report;
 
@@ -77,11 +85,31 @@ internal sealed class SummaryPage(IReadOnlyList<SummaryEntry> entries, ReportVie
     public ICommand AdvancedCommand => advanced;
 }
 
-internal sealed class HomePage(IReadOnlyList<SummaryEntry> tests, ICommand startGuided, ICommand startTest, ICommand advanced, ICommand intro) : PageViewModel
+internal sealed class HomePage(
+    IReadOnlyList<SummaryEntry> tests,
+    ICommand startGuided,
+    ICommand startTest,
+    ICommand advanced,
+    ICommand intro,
+    ICommand improve,
+    ICommand restore,
+    bool settingsChanged,
+    string statusText) : PageViewModel
 {
     public IReadOnlyList<SummaryEntry> Tests => tests;
 
     public bool HasAnyResult => tests.Any(t => t.Result.HasData);
+
+    public ICommand ImproveCommand => improve;
+
+    public ICommand RestoreCommand => restore;
+
+    /// <summary>MouseAssist hat Windows-Einstellungen geändert (Sicherung vorhanden).</summary>
+    public bool SettingsChanged => settingsChanged;
+
+    public string StatusText => statusText;
+
+    public bool HasStatus => statusText.Length > 0;
 
     public ICommand StartGuidedCommand => startGuided;
 
@@ -100,6 +128,113 @@ internal sealed class AdvancedPage(ReportViewModel report, RecorderViewModel rec
     public RecorderViewModel Recorder => recorder;
 
     public ICommand BackCommand => back;
+}
+
+/// <summary>Ein auswählbarer Vorschlag auf der Verbesserungsseite.</summary>
+internal sealed class ImprovementItem(SettingRecommendation recommendation, Action selectionChanged) : ObservableObject
+{
+    private bool _isSelected = true;
+
+    public SettingRecommendation Recommendation => recommendation;
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (SetProperty(ref _isSelected, value))
+            {
+                selectionChanged();
+            }
+        }
+    }
+}
+
+/// <summary>Vorschläge für Windows-Einstellungen aus den Messwerten; nichts wird ohne Bestätigung geändert.</summary>
+internal sealed class ImprovementsPage : PageViewModel
+{
+    private readonly ImprovementItem[] _items;
+    private string _statusText = string.Empty;
+
+    public ImprovementsPage(
+        RecommendationResult result,
+        bool settingsChanged,
+        Action<IReadOnlyList<SettingRecommendation>> apply,
+        ICommand restore,
+        ICommand done)
+    {
+        _items = [];
+        ApplyCommand = new RelayCommand(() => apply(_items.Where(i => i.IsSelected).Select(i => i.Recommendation).ToArray()), () => _items.Any(i => i.IsSelected));
+        _items = result.Recommendations.Select(r => new ImprovementItem(r, ApplyCommand.RaiseCanExecuteChanged)).ToArray();
+        Notes = result.Notes;
+        SettingsChanged = settingsChanged;
+        RestoreCommand = restore;
+        DoneCommand = done;
+    }
+
+    public IReadOnlyList<ImprovementItem> Items => _items;
+
+    public bool HasItems => Items.Count > 0;
+
+    public bool HasNoItems => Items.Count == 0;
+
+    public IReadOnlyList<string> Notes { get; }
+
+    public bool HasNotes => Notes.Count > 0;
+
+    public bool SettingsChanged { get; }
+
+    public RelayCommand ApplyCommand { get; }
+
+    public ICommand RestoreCommand { get; }
+
+    public ICommand DoneCommand { get; }
+
+    public string StatusText { get => _statusText; set => SetProperty(ref _statusText, value); }
+}
+
+/// <summary>Vorher/Nachher je nachgetestetem Test.</summary>
+internal sealed record ComparisonEntry(TestDefinition Test, TestResult Before, TestResult After)
+{
+    public string Change => Before.Grade is { } b && After.Grade is { } a
+        ? (a.Value - b.Value) switch
+        {
+            < -0.05 => "besser",
+            > 0.05 => "schlechter",
+            _ => "gleich",
+        }
+        : string.Empty;
+
+    public bool IsBetter => Change == "besser";
+
+    public bool IsWorse => Change == "schlechter";
+}
+
+/// <summary>Ergebnis des Nachtests: behalten, weiter anpassen (bei Verschlechterung erst diese Runde zurücknehmen) oder alles zurücksetzen.</summary>
+internal sealed class ComparisonPage(IReadOnlyList<ComparisonEntry> entries, IReadOnlyList<string> changes, ICommand keep, ICommand restore, ICommand adjust) : PageViewModel
+{
+    public IReadOnlyList<ComparisonEntry> Entries => entries;
+
+    public bool AnyWorse => entries.Any(e => e.IsWorse);
+
+    public bool AnyBetter => entries.Any(e => e.IsBetter);
+
+    public string Verdict => AnyWorse
+        ? "Mindestens ein Test ist schlechter geworden. Empfehlung: diese Änderung zurücknehmen und anders anpassen."
+        : AnyBetter
+            ? "Die Änderung hat geholfen. Sie können sie behalten oder mit den neuen Ergebnissen weiter anpassen."
+            : "Keine deutliche Änderung. Mit den neuen Ergebnissen kann weiter angepasst werden.";
+
+    public string AdjustLabel => AnyWorse ? "Rückgängig und _anders anpassen" : "_Weiter anpassen";
+
+    public ICommand AdjustCommand => adjust;
+
+    /// <summary>z. B. „Doppelklickzeit: 500 ms → 300 ms“.</summary>
+    public IReadOnlyList<string> Changes => changes;
+
+    public ICommand KeepCommand => keep;
+
+    public ICommand RestoreCommand => restore;
 }
 
 /// <summary>Punkt in der Schrittanzeige oben.</summary>
