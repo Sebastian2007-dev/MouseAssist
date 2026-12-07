@@ -290,7 +290,7 @@ internal sealed class ShellViewModel : ObservableObject
     /// Nachrechnung eines Bausteins mit den aufgezeichneten Versuchen (A11). Nur ohne aktive Anpassung – sonst
     /// enthielten die Aufzeichnungen deren Wirkung schon.
     /// </summary>
-    private IReadOnlyList<PredictionLine> Predict(AssistCandidate candidate)
+    private PredictionLine[] Predict(AssistCandidate candidate)
     {
         if (_agent.Profile.IsActive)
         {
@@ -335,7 +335,7 @@ internal sealed class ShellViewModel : ObservableObject
         foreach (var item in page.AssistItems)
         {
             var lines = Predict(item.Candidate);
-            if (lines.Count == 0)
+            if (lines.Length == 0)
             {
                 continue;
             }
