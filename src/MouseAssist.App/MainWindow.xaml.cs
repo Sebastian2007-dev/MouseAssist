@@ -41,7 +41,8 @@ public partial class MainWindow : Window
                 "Einzelklick, Doppelklick und zwei getrennte Klicks auf Kreise und Ordner.",
                 [
                     "Ein blauer Kreis erscheint: einmal anklicken.",
-                    "Ein Ordner erscheint: je nach Anweisung doppelklicken oder zweimal mit kurzer Pause klicken.",
+                    "Ein Ordner erscheint: doppelklicken.",
+                    "Ein Blatt mit „1“ und „2“ erscheint: zweimal einzeln klicken – mit deutlicher Pause, kein Doppelklick.",
                     "Kein Zeitdruck – klicken Sie so, wie Sie es gewohnt sind.",
                 ],
                 "ca. 8–10 Minuten",

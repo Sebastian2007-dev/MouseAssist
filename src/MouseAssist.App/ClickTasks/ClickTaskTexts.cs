@@ -9,7 +9,7 @@ internal static class ClickTaskTexts
     {
         ClickTaskKind.SingleClick => "Klicken Sie das blaue Ziel einmal mit der linken Maustaste an.",
         ClickTaskKind.DoubleClick => "Öffnen Sie den Ordner mit einem Doppelklick der linken Maustaste.",
-        ClickTaskKind.SeparateClicks => "Klicken Sie das Ziel zweimal einzeln an – mit einer kurzen Pause dazwischen, kein Doppelklick.",
+        ClickTaskKind.SeparateClicks => "Klicken Sie das Blatt zweimal einzeln an – mit einer deutlichen Pause dazwischen, kein Doppelklick.",
         _ => string.Empty,
     };
 

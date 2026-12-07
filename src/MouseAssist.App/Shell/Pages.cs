@@ -167,6 +167,7 @@ internal sealed class ImprovementsPage : PageViewModel
         ApplyCommand = new RelayCommand(() => apply(_items.Where(i => i.IsSelected).Select(i => i.Recommendation).ToArray()), () => _items.Any(i => i.IsSelected));
         _items = result.Recommendations.Select(r => new ImprovementItem(r, ApplyCommand.RaiseCanExecuteChanged)).ToArray();
         Notes = result.Notes;
+        DirectionalCandidates = result.DirectionalCandidates;
         SettingsChanged = settingsChanged;
         RestoreCommand = restore;
         DoneCommand = done;
@@ -181,6 +182,11 @@ internal sealed class ImprovementsPage : PageViewModel
     public IReadOnlyList<string> Notes { get; }
 
     public bool HasNotes => Notes.Count > 0;
+
+    /// <summary>Richtungsabhängige Anpassungen; Windows bietet sie nicht, erst der Hintergrunddienst (Phase 2).</summary>
+    public IReadOnlyList<string> DirectionalCandidates { get; }
+
+    public bool HasDirectional => DirectionalCandidates.Count > 0;
 
     public bool SettingsChanged { get; }
 

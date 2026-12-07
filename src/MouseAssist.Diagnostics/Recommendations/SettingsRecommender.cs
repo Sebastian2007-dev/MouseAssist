@@ -41,8 +41,11 @@ public sealed record SettingRecommendation(
     }
 }
 
-/// <summary>Vorschläge und Hinweise ohne Einstellungsänderung.</summary>
-public sealed record RecommendationResult(IReadOnlyList<SettingRecommendation> Recommendations, IReadOnlyList<string> Notes);
+/// <summary>Vorschläge, Hinweise ohne Einstellungsänderung und Kandidaten, die erst der Hintergrunddienst umsetzen kann.</summary>
+public sealed record RecommendationResult(
+    IReadOnlyList<SettingRecommendation> Recommendations,
+    IReadOnlyList<string> Notes,
+    IReadOnlyList<string> DirectionalCandidates);
 
 /// <summary>
 /// Leitet Kandidaten für native Windows-Einstellungen aus gewerteten Versuchen ab (SOFTWAREPLAN „Adaptive Empfehlungen“).
@@ -82,7 +85,7 @@ public static class SettingsRecommender
         DragThreshold(valid, current, pixelsPerUnit, recommendations);
         Pointer(valid, current, recommendations, notes);
 
-        return new RecommendationResult(recommendations, notes);
+        return new RecommendationResult(recommendations, notes, DirectionReach.Candidates(DirectionReach.Compute(valid)));
     }
 
     private static void DoubleClickTime(TrialResultRow[] rows, MouseSettings current, List<SettingRecommendation> output, List<string> notes)

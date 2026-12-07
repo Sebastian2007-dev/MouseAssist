@@ -7,7 +7,7 @@ using MouseAssist.Diagnostics.Trials;
 
 namespace MouseAssist.App.ClickTasks;
 
-/// <summary>Klickaufgaben (D04): ein Ziel, als Kreis (Einzelklick) oder Ordner (Doppelklick, getrennte Klicks).</summary>
+/// <summary>Klickaufgaben (D04): Kreis (Einzelklick), Ordner (Doppelklick) oder Blatt mit zwei Punkten (getrennte Klicks).</summary>
 internal sealed class ClickTasksViewModel(TimeProvider timeProvider, Func<GestureThresholds> thresholds)
     : TrialRunnerViewModel<ClickTrialSpec, ScreenRect, ClickTrialEvaluation>(timeProvider, thresholds, "Klickaufgaben _starten")
 {
@@ -15,7 +15,7 @@ internal sealed class ClickTasksViewModel(TimeProvider timeProvider, Func<Gestur
     private double _targetLeft;
     private double _targetTop;
     private double _targetSize;
-    private bool _isFolderTarget;
+    private ClickTaskKind _kind;
     private bool _isTargetDone;
 
     public bool IsTargetVisible { get => _isTargetVisible; private set => SetProperty(ref _isTargetVisible, value); }
@@ -26,19 +26,26 @@ internal sealed class ClickTasksViewModel(TimeProvider timeProvider, Func<Gestur
 
     public double TargetSize { get => _targetSize; private set => SetProperty(ref _targetSize, value); }
 
-    public bool IsFolderTarget
+    /// <summary>Teilaufgabe des aktuellen Ziels; bestimmt die Form, damit getrennte Klicks nicht wie ein Doppelklick-Ordner aussehen.</summary>
+    public ClickTaskKind Kind
     {
-        get => _isFolderTarget;
+        get => _kind;
         private set
         {
-            if (SetProperty(ref _isFolderTarget, value))
+            if (SetProperty(ref _kind, value))
             {
                 OnPropertyChanged(nameof(IsCircleTarget));
+                OnPropertyChanged(nameof(IsFolderTarget));
+                OnPropertyChanged(nameof(IsSeparateTarget));
             }
         }
     }
 
-    public bool IsCircleTarget => !_isFolderTarget;
+    public bool IsCircleTarget => _kind == ClickTaskKind.SingleClick;
+
+    public bool IsFolderTarget => _kind == ClickTaskKind.DoubleClick;
+
+    public bool IsSeparateTarget => _kind == ClickTaskKind.SeparateClicks;
 
     /// <summary>Erwartete Klicks sind erfolgt; der Versuch wartet nur noch kurz auf mögliche weitere Klicks.</summary>
     public bool IsTargetDone { get => _isTargetDone; private set => SetProperty(ref _isTargetDone, value); }
@@ -57,7 +64,7 @@ internal sealed class ClickTasksViewModel(TimeProvider timeProvider, Func<Gestur
         TargetSize = spec.TargetSize;
         TargetLeft = PlaceCentered(surface.SurfaceWidth, spec.Distance * Math.Cos(angle), spec.TargetSize);
         TargetTop = PlaceCentered(surface.SurfaceHeight, spec.Distance * Math.Sin(angle), spec.TargetSize);
-        IsFolderTarget = spec.Kind != ClickTaskKind.SingleClick;
+        Kind = spec.Kind;
         IsTargetDone = false;
         IsTargetVisible = true;
         return surface.ToScreen(TargetLeft, TargetTop, TargetSize, TargetSize);

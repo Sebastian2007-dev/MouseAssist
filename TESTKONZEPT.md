@@ -34,6 +34,7 @@ Mindestens 5 gewertete Versuche je Teilaufgabe; reagiert wird ab 2 Fehlern einer
 - Doppelklick-Bereich: zweiter Klick oft zu weit → 2 · P95 Ortsabstand + 2 px, höchstens 16.
 - Drag-Schwelle: Klicks lösten oft Ziehen aus → P95 Klickdrift · 1,2 + 1, höchstens 16; Nachtest mit Ziehen-Test.
 - Zeiger: Overshoot ≥ 25 % bei aktiver Zeigerbeschleunigung → ausschalten; sonst Overshoot ≥ 30 % und > zu kurz → Geschwindigkeit −2; zu kurz ≥ 40 % und Overshoot < 15 % → +2. Seitlich daneben ≥ 30 % nur Hinweis.
+- Richtung (A09, nur Anzeige bis zum Hintergrunddienst): je Richtung Reichweite der ersten Bewegung = (Abstand + Projektion)/Abstand und Winkel zur Achse, Median, ab 5 Versuchen. Bezug ist die eigene mittlere Reichweite aller Richtungen (erste Bewegungen enden üblicherweise etwas kurz). Abweichung ≥ 12 % → Empfindlichkeit dieser Richtung ×(Mittel/Reichweite), begrenzt 0,7–1,4; Winkel ≥ 6° → Drehausgleich als Kandidat.
 Pixelwerte werden über die System-DPI in Windows-Einheiten umgerechnet. Ablauf: Vorschlag → Bestätigung → Sicherung der Originalwerte (einmalig) → Nachtest der betroffenen Tests → Vergleich der Noten (Änderung > 0,05). Verschlechtert → Runde zurücknehmen und ohne diese Vorschläge neu vorschlagen; sonst mit den Nachtestdaten weiter anpassen oder behalten. Ein Durchgang ist kein Wirksamkeitsnachweis (vgl. §4).
 
 ## 4. Experiment

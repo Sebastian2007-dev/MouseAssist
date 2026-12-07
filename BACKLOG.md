@@ -18,6 +18,7 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 - [x] W02 Kandidaten für Doppelklickzeit, Drag-Toleranz und Zeigergeschwindigkeit anbieten.
 - [ ] W03 Vorschau, Bestätigung und vollständige Rücknahme prüfen. (Umgesetzt: Bestätigung, Nachtest, Vergleich, Zurücksetzen; Prüfung am echten System offen.)
 - [x] W04 Vorläufige Noten 1–6 je Test und gesamt.
+- [x] W05 Getrennte Klicks mit eigenem Ziel (Blatt „1 2“) statt Doppelklick-Ordner.
 
 ## Epic 2 – Assistenz-Engine
 - [ ] A01 Zustandsautomat mit deterministischen Tests.
@@ -27,6 +28,8 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 - [ ] A05 Eigene synthetische Eingaben markieren; Rekursion verhindern.
 - [ ] A06 Tray-Pause, Notfall-Hotkey, fail-open und Kompatibilitätstests.
 - [ ] A07 A/B-Pilot; Filter nur nach erfolgreicher Validierung freigeben.
+- [ ] A08 Hintergrunddienst als eigener Prozess ohne Fenster: Autostart (HKCU Run), bestätigtes Profil laden, Named Pipe zum Test-Hub, Notaus per Hotkey.
+- [ ] A09 Richtungsabhängige Empfindlichkeit (Verstärkung je Richtung, optional Drehausgleich) aus Zielen-Daten; Gegenaufgabe: schnelle Bewegungen und Zeichnen. (Analyse und Anzeige im Hub vorhanden.)
 
 ## Epic 3 – Personalisierung
 - [ ] P01 Versionierte lokale Profile und Reset.

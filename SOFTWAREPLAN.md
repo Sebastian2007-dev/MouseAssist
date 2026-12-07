@@ -51,6 +51,14 @@ flowchart TD
 | MouseAssist.App | WPF, Kalibrierung, Profile, Tray, barrierearme UI |
 | MouseAssist.Storage | JSON-Profile, optionale SQLite-Messdaten |
 | MouseAssist.Tests | Unit-, Replay-, Integrations- und UI-Tests |
+| MouseAssist.Agent (geplant) | Hintergrunddienst für Filter ab Phase 2, eigener Prozess |
+
+### Zwei Prozesse (Nutzervorgabe)
+- **Test-Hub** (`MouseAssist.App`): Tests, Auswertung, Noten, Vorschläge, Profilbestätigung. Wird nur bei Bedarf gestartet; ändert selbst nur native Einstellungen (Phase 1).
+- **Hintergrunddienst** (`MouseAssist.Agent`, geplant): startet per Autostart des Benutzers (HKCU\…\Run, keine Adminrechte) mit Windows, ohne Fenster, damit er nicht stört. Enthält Hook, Zustandsautomat und Filter (Phase 2), z. B. richtungsabhängige Empfindlichkeit. Liest nur das vom Hub bestätigte Profil; ohne bestätigtes Profil filtert er nichts.
+- Kommunikation: Profil als JSON-Datei plus lokale Named Pipe (nur aktueller Benutzer) für Status, Pause und Neuladen. Kein Netzwerk.
+- Absturz oder Beenden eines Prozesses darf den anderen nicht stören; der Dienst arbeitet fail-open.
+- Offen: Notaus ohne Fenster. Globaler Hotkey ist Pflicht; ob zusätzlich ein (ausblendbares) Tray-Symbol nötig ist, im Pilot klären (§7 verlangt Tray-Pause).
 
 ### Windows-Integration
 - WH_MOUSE_LL für schnelle Filterentscheidungen; Callback darf weder auf I/O noch auf UI warten. Daten in begrenzte Queue schreiben; bei Überlastung Assistenz deaktivieren.
