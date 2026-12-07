@@ -76,7 +76,7 @@ public sealed unsafe class AssistHook : IDisposable
     {
         ArgumentNullException.ThrowIfNull(profile);
         var active = profile.IsActive;
-        var shapes = active && (!profile.Gain.IsNeutral || profile.Brake is not null);
+        var shapes = active && profile.ShapesMovement;
         Volatile.Write(ref _shaper, shapes ? new PointerShaper(profile) : null);
         _clicks.Request(active && profile.Click is { } click ? click.ToOptions() : ClickStabilizationOptions.Off);
         _active = active;

@@ -73,4 +73,34 @@ public sealed class PointerShaperTests
         Assert.False((AssistProfile.Off with { Enabled = true, Brake = new PrecisionBrake(300, 0.1) }).IsActive);
         Assert.False((Gain(right: 1.2) with { Version = 99 }).IsActive);
     }
+
+    [Fact]
+    public void Rotation_turns_movement_back_counter_to_the_hand()
+    {
+        // Hand zieht 10° im Uhrzeigersinn: aus „rechts“ wird rechts-unten. Ausgleich dreht zurück nach oben.
+        var shaper = new PointerShaper(AssistProfile.Off with { Enabled = true, Rotation = 10 });
+        var (x, y) = Sum(shaper, 10, 0, 100);
+
+        Assert.InRange(x, 980, 990);       // 1000 · cos 10° = 985
+        Assert.InRange(y, -176, -171);     // −1000 · sin 10° = −174
+    }
+
+    [Fact]
+    public void Rotation_compensates_a_rotated_hand()
+    {
+        var angle = 12 * Math.PI / 180;
+        var shaper = new PointerShaper(AssistProfile.Off with { Enabled = true, Rotation = 12 });
+        // Beabsichtigt nach oben; die Hand liefert die um +12° gedrehte Bewegung.
+        var (x, y) = Sum(shaper, (int)Math.Round(10 * Math.Sin(angle) * 10), (int)Math.Round(-10 * Math.Cos(angle) * 10), 10);
+
+        Assert.InRange(x, -2, 2);
+        Assert.InRange(y, -1005, -999);    // Eingabe gerundet (21, −98): Länge 100,2 je Schritt
+    }
+
+    [Theory]
+    [InlineData(20, true)]
+    [InlineData(-20, true)]
+    [InlineData(21, false)]
+    public void Rotation_limits(double rotation, bool valid) =>
+        Assert.Equal(valid, (AssistProfile.Off with { Enabled = true, Rotation = rotation }).IsActive);
 }

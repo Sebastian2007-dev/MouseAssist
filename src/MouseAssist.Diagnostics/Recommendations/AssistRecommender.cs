@@ -11,6 +11,7 @@ public enum AssistCandidateKind
     DirectionalGain,
     PrecisionBrake,
     ClickHold,
+    Rotation,
 }
 
 /// <summary>Ein Baustein des individuellen Profils für den Hintergrunddienst.</summary>
@@ -32,6 +33,7 @@ public sealed record AssistCandidate(
         {
             AssistCandidateKind.DirectionalGain => profile with { Gain = Contribution.Gain },
             AssistCandidateKind.ClickHold => profile with { Click = Contribution.Click },
+            AssistCandidateKind.Rotation => profile with { Rotation = Contribution.Rotation },
             _ => profile with { Brake = Contribution.Brake },
         };
     }
@@ -65,7 +67,21 @@ public static class AssistRecommender
             return result;
         }
 
-        var gains = DirectionReach.Gains(DirectionReach.Compute(aims));
+        var directions = DirectionReach.Compute(aims);
+        var rotation = DirectionReach.Rotation(directions);
+        if (rotation != 0)
+        {
+            result.Add(new AssistCandidate(
+                AssistCandidateKind.Rotation,
+                "Drehausgleich",
+                string.Format(C, "Bewegung um {0:0.#}° {1} drehen", Math.Abs(rotation), rotation > 0 ? "gegen den Uhrzeigersinn" : "im Uhrzeigersinn"),
+                string.Format(C, "In fast allen Richtungen zieht Ihre Bewegung um etwa {0:0.#}° nach {1} – als wäre die Maus leicht gedreht. Der Dienst dreht jede Bewegung um diesen Winkel zurück.", Math.Abs(rotation), rotation > 0 ? "rechts" : "links"),
+                Preselected: true,
+                AssistProfile.Off with { Rotation = rotation },
+                [TestGrades.Aim]));
+        }
+
+        var gains = DirectionReach.Gains(directions);
         if (!gains.IsNeutral)
         {
             var parts = new[] { ("rechts", gains.Right), ("links", gains.Left), ("oben", gains.Up), ("unten", gains.Down) }

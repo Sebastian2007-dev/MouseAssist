@@ -90,7 +90,25 @@ public sealed record DirectionReach(AimDirection Direction, int Trials, double M
         return result;
     }
 
-    /// <summary>Nur die Winkel-Hinweise (Drehausgleich, noch nicht umgesetzt); Reichweite übernimmt <see cref="Gains"/>.</summary>
+    /// <summary>
+    /// Drehausgleich (A09): nur wenn mindestens drei Richtungen mit genug Versuchen in dieselbe Richtung ziehen (wie
+    /// bei gedrehter Hand/Maus) und der Median ihrer Winkel ≥ <see cref="AngleThreshold"/> ist; sonst 0.
+    /// Begrenzt auf ±<see cref="AssistProfile.MaxRotation"/>, auf 0,5° gerundet.
+    /// </summary>
+    public static double Rotation(IReadOnlyList<DirectionReach> directions)
+    {
+        ArgumentNullException.ThrowIfNull(directions);
+        var angles = directions.Where(d => d.Trials >= MinTrials).Select(d => d.MedianAngleDegrees).ToArray();
+        if (angles.Length < 3 || !(angles.All(a => a > 0) || angles.All(a => a < 0)))
+        {
+            return 0;
+        }
+
+        var median = Distribution.Of(angles)!.Median;
+        return Math.Abs(median) < AngleThreshold ? 0 : Math.Clamp(Math.Round(median * 2) / 2, -AssistProfile.MaxRotation, AssistProfile.MaxRotation);
+    }
+
+    /// <summary>Winkel-Hinweise je Richtung (nur Anzeige, wenn kein gemeinsamer Drehausgleich passt).</summary>
     public static IReadOnlyList<string> AngleNotes(IReadOnlyList<DirectionReach> directions) =>
         Candidates(directions).Where(c => c.Contains("zieht", StringComparison.Ordinal)).ToArray();
 

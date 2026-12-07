@@ -85,7 +85,9 @@ public static class SettingsRecommender
         DragThreshold(valid, current, pixelsPerUnit, recommendations);
         Pointer(valid, current, recommendations, notes);
 
-        return new RecommendationResult(recommendations, notes, DirectionReach.AngleNotes(DirectionReach.Compute(valid)));
+        var directions = DirectionReach.Compute(valid);
+        // Ziehen alle Richtungen gleich, übernimmt der Drehausgleich (AssistRecommender); sonst nur Hinweise.
+        return new RecommendationResult(recommendations, notes, DirectionReach.Rotation(directions) != 0 ? [] : DirectionReach.AngleNotes(directions));
     }
 
     private static void DoubleClickTime(TrialResultRow[] rows, MouseSettings current, List<SettingRecommendation> output, List<string> notes)

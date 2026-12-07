@@ -62,10 +62,21 @@ public sealed record AssistProfile
 
     public ClickHold? Click { get; init; }
 
+    /// <summary>
+    /// Drehausgleich (A09) in Grad: die Bewegung wird um −Wert gedreht. Positiv = die Hand zieht im Uhrzeigersinn
+    /// (Ende rechts der Bewegungsrichtung). 0 = aus, gültig bis ±<see cref="MaxRotation"/>.
+    /// </summary>
+    public double Rotation { get; init; }
+
+    public const double MaxRotation = 20;
+
+    /// <summary>Der Dienst formt Bewegungen (Verstärkung, Bremse oder Drehung), nicht nur Klickstabilisierung.</summary>
+    public bool ShapesMovement => !Gain.IsNeutral || Brake is not null || Rotation != 0;
+
     public static AssistProfile Off { get; } = new();
 
-    public bool IsValid => Version == CurrentVersion && Gain.IsValid && (Brake is null || Brake.IsValid) && (Click is null || Click.IsValid);
+    public bool IsValid => Version == CurrentVersion && Gain.IsValid && (Brake is null || Brake.IsValid) && (Click is null || Click.IsValid) && Math.Abs(Rotation) <= MaxRotation;
 
     /// <summary>Es gibt etwas zu tun: eingeschaltet, gültig und nicht neutral.</summary>
-    public bool IsActive => Enabled && IsValid && (!Gain.IsNeutral || Brake is not null || Click is not null);
+    public bool IsActive => Enabled && IsValid && (ShapesMovement || Click is not null);
 }

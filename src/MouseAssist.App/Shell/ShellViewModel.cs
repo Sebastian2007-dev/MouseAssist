@@ -272,6 +272,11 @@ internal sealed class ShellViewModel : ObservableObject
             parts.Add(string.Format(CultureInfo.CurrentCulture, "Präzisionsbremse unter {0:0} px/s", brake.SlowSpeed));
         }
 
+        if (profile.Rotation != 0)
+        {
+            parts.Add(string.Format(CultureInfo.CurrentCulture, "Drehausgleich {0:0.#}°", profile.Rotation));
+        }
+
         if (profile.Click is { } click)
         {
             parts.Add(string.Format(CultureInfo.CurrentCulture, "Klicks ruhig halten ({0} px, {1} ms{2})", click.Radius, click.HoldMs,

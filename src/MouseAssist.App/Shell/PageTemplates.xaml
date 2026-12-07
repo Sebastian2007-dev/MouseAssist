@@ -503,7 +503,7 @@
                             <TextBlock Text="Seitliche Abweichung je Richtung" Style="{StaticResource Text.Subtitle}" />
                         </DockPanel>
                         <TextBlock Style="{StaticResource Text.Subtle}" Margin="0,4,0,10" TextWrapping="Wrap"
-                                   Text="In diesen Richtungen zieht Ihre Bewegung schräg weg. Ein Drehausgleich im Hintergrunddienst ist geplant. Gemessen:" />
+                                   Text="In einzelnen Richtungen zieht Ihre Bewegung schräg weg, aber nicht überall gleich – ein gemeinsamer Drehausgleich passt dafür nicht. Nur zur Information. Gemessen:" />
                         <ItemsControl ItemsSource="{Binding DirectionalCandidates}" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>

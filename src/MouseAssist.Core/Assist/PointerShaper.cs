@@ -1,7 +1,8 @@
 namespace MouseAssist.Core.Assist;
 
 /// <summary>
-/// Formt eine Zeigerbewegung nach dem Profil: Verstärkung je Richtung und Präzisionsbremse. Bruchteile werden je Achse
+/// Formt eine Zeigerbewegung nach dem Profil: Drehausgleich, Verstärkung je Richtung (nach der Drehung, also in
+/// der beabsichtigten Richtung) und Präzisionsbremse. Bruchteile werden je Achse
 /// mitgeführt, damit langsame Bewegungen nicht verloren gehen; nach einer Pause verfallen sie. Rein rechnerisch und
 /// deterministisch; ein Aufrufer (Hook-Thread).
 /// </summary>
@@ -19,11 +20,15 @@ public sealed class PointerShaper
     private double _restX;
     private double _restY;
     private long? _lastTime;
+    private readonly double _cos;
+    private readonly double _sin;
 
     public PointerShaper(AssistProfile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
         _profile = profile;
+        var radians = -profile.Rotation * Math.PI / 180;
+        (_sin, _cos) = Math.SinCos(radians);
     }
 
     public AssistProfile Profile => _profile;
@@ -52,10 +57,13 @@ public sealed class PointerShaper
         }
 
         var brake = BrakeFactor();
-        var gx = dx > 0 ? _profile.Gain.Right : _profile.Gain.Left;
-        var gy = dy > 0 ? _profile.Gain.Down : _profile.Gain.Up;
-        var x = (dx * gx * brake) + _restX;
-        var y = (dy * gy * brake) + _restY;
+        // Bildschirmkoordinaten (y nach unten): positiver Winkel = im Uhrzeigersinn; gedreht wird um −Rotation.
+        var rx = (dx * _cos) - (dy * _sin);
+        var ry = (dx * _sin) + (dy * _cos);
+        var gx = rx > 0 ? _profile.Gain.Right : _profile.Gain.Left;
+        var gy = ry > 0 ? _profile.Gain.Down : _profile.Gain.Up;
+        var x = (rx * gx * brake) + _restX;
+        var y = (ry * gy * brake) + _restY;
         var ox = (int)Math.Truncate(x);
         var oy = (int)Math.Truncate(y);
         _restX = x - ox;

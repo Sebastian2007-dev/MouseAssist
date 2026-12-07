@@ -32,7 +32,7 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 - [x] A08 Hintergrunddienst als eigener Prozess ohne Fenster: Autostart (HKCU Run), bestätigtes Profil laden, Notaus per Hotkey. (Statt Named Pipe: Profil-/Statusdatei, benannter Mutex und Stop-Ereignis.)
 - [ ] A10 (experimentell umgesetzt, nicht vorausgewählt) Präzisionsbremse (vgl. R03): bei langsamer Korrekturbewegung nahe dem Bewegungsende Verstärkung senken; gegen Overshoot und seitliches Danebenliegen. Gegenaufgabe: schnelles Zielen, Zeichnen.
 - [ ] A11 Wirkung offline prüfen: aufgezeichnete Zielen-/Klickversuche per Replay mit Kandidatenwerten neu auswerten, bevor ein Filter live läuft.
-- [ ] A09 Richtungsabhängige Empfindlichkeit (Verstärkung je Richtung, optional Drehausgleich) aus Zielen-Daten; Gegenaufgabe: schnelle Bewegungen und Zeichnen. (Verstärkung je Richtung live mit Nachtest; Drehausgleich offen.)
+- [x] A09 Richtungsabhängige Empfindlichkeit (Verstärkung je Richtung, optional Drehausgleich) aus Zielen-Daten; Gegenaufgabe: schnelle Bewegungen und Zeichnen. (Verstärkung je Richtung und Drehausgleich live mit Nachtest; Drehausgleich nur, wenn ≥ 3 Richtungen gleichsinnig ziehen.)
 
 ## Epic 3 – Personalisierung
 - [ ] P01 Versionierte lokale Profile und Reset.

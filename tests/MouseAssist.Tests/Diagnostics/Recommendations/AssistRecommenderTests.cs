@@ -77,4 +77,28 @@ public sealed class AssistRecommenderTests
     [Fact]
     public void Rare_slips_give_no_click_hold() =>
         Assert.Empty(AssistRecommender.Recommend(Many(19, TaskKeys.SingleClick, "Success").Append(Row(TaskKeys.SingleClick, "DragTriggered"))));
+
+    private static IEnumerable<TrialResultRow> AimsAngled(double degrees, double angle, int count = 6) =>
+        Aims(degrees, -24, count).Select(r => r with
+        {
+            Metrics = new Dictionary<string, double>(r.Metrics) { [MetricKeys.PrimaryEndLateralPx] = 276 * Math.Tan(angle * Math.PI / 180) },
+        });
+
+    [Fact]
+    public void Same_angle_in_all_directions_gives_rotation()
+    {
+        var rows = AimsAngled(0, 9).Concat(AimsAngled(90, 7)).Concat(AimsAngled(180, 8)).Concat(AimsAngled(270, 10));
+
+        var rotation = Assert.Single(AssistRecommender.Recommend(rows));
+
+        Assert.Equal(AssistCandidateKind.Rotation, rotation.Kind);
+        Assert.Equal(8.5, rotation.Contribution.Rotation);
+        Assert.Equal("Bewegung um 8,5° gegen den Uhrzeigersinn drehen", rotation.ValueText);
+    }
+
+    [Fact]
+    public void Mixed_angles_give_no_rotation() =>
+        Assert.DoesNotContain(
+            AssistRecommender.Recommend(AimsAngled(0, 9).Concat(AimsAngled(90, -8)).Concat(AimsAngled(180, 8)).Concat(AimsAngled(270, -10))),
+            c => c.Kind == AssistCandidateKind.Rotation);
 }
