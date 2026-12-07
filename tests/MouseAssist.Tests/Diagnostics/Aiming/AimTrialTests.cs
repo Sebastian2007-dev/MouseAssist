@@ -31,6 +31,61 @@ public class AimTrialEvaluatorTests
         Assert.False(e.Overshoot);
         Assert.Equal(1, e.TargetEntries);
         Assert.True(e.PeakSpeed > 900); // 29,5 px je 30 ms ≈ 983 px/s
+        Assert.False(e.Undershoot);
+        Assert.False(e.LateralMiss);
+    }
+
+    [Fact]
+    public void First_movement_stopping_short_is_undershoot()
+    {
+        var events = FromStart(Right).Wait(200)
+            .MoveTo(new ScreenPoint(350, 300), TimeSpan.FromMilliseconds(100), 10) // schnell bis 50 px vor die Mitte
+            .Wait(200)
+            .MoveTo(new ScreenPoint(400, 300), TimeSpan.FromMilliseconds(300), 10) // langsame Korrektur
+            .Click().Build();
+
+        var e = AimTrialEvaluator.Evaluate(Right, events);
+
+        Assert.Equal(AimTrialOutcome.Hit, e.Outcome);
+        Assert.True(e.Undershoot);
+        Assert.Equal(-50, e.PrimaryEndAlong!.Value, 6);
+        Assert.Equal(30, e.UndershootDistance, 6); // vorderer Rand bei −20
+        Assert.False(e.LateralMiss);
+        Assert.False(e.Overshoot);
+    }
+
+    [Fact]
+    public void First_movement_ending_beside_target_is_lateral_miss_with_side()
+    {
+        var events = FromStart(Right).Wait(200)
+            .MoveTo(new ScreenPoint(400, 340), TimeSpan.FromMilliseconds(100), 10) // 40 px unterhalb = rechts der Bewegung nach rechts
+            .Wait(200)
+            .MoveTo(new ScreenPoint(400, 300), TimeSpan.FromMilliseconds(300), 10)
+            .Click().Build();
+
+        var e = AimTrialEvaluator.Evaluate(Right, events);
+
+        Assert.True(e.LateralMiss);
+        Assert.Equal(40, e.PrimaryEndLateral!.Value, 6);
+        Assert.False(e.Undershoot);
+    }
+
+    [Fact]
+    public void Lateral_sign_follows_movement_direction()
+    {
+        // Bewegung nach oben; Ende 40 px links auf dem Bildschirm = links der Bewegungsrichtung.
+        var up = new AimTrialLayout(new ScreenPoint(300, 100), 20, new ScreenPoint(300, 400), Ms(0));
+        var events = FromStart(up).Wait(200)
+            .MoveTo(new ScreenPoint(260, 100), TimeSpan.FromMilliseconds(100), 10)
+            .Wait(200)
+            .MoveTo(new ScreenPoint(300, 100), TimeSpan.FromMilliseconds(300), 10)
+            .Click().Build();
+
+        var e = AimTrialEvaluator.Evaluate(up, events);
+
+        Assert.Equal(AimDirection.Up, e.Direction);
+        Assert.True(e.LateralMiss);
+        Assert.Equal(-40, e.PrimaryEndLateral!.Value, 6);
     }
 
     [Fact]
@@ -158,6 +213,25 @@ public class AimTrialEvaluatorTests
         Assert.Equal(2, right.Trials);
         Assert.Equal(1, right.Overshoots);
         Assert.Equal(30, right.MedianOvershootDistance);
+    }
+
+    [Fact]
+    public void Direction_statistics_from_rows_count_undershoot_and_lateral()
+    {
+        var shortThenCorrect = FromStart(Right).Wait(200).MoveTo(new ScreenPoint(350, 300), TimeSpan.FromMilliseconds(100), 10).Wait(200)
+            .MoveTo(new ScreenPoint(400, 300), TimeSpan.FromMilliseconds(300), 10).Click().Build();
+        var beside = FromStart(Right).Wait(200).MoveTo(new ScreenPoint(400, 340), TimeSpan.FromMilliseconds(100), 10).Wait(200)
+            .MoveTo(new ScreenPoint(400, 300), TimeSpan.FromMilliseconds(300), 10).Click().Build();
+        var rows = TrialRows.FromAiming([Record(AimTrialEvaluator.Evaluate(Right, shortThenCorrect), shortThenCorrect), Record(AimTrialEvaluator.Evaluate(Right, beside), beside)]);
+
+        var right = AimDirectionStatistics.FromRows(rows).Single(s => s.Direction == AimDirection.Right);
+
+        Assert.Equal(1, right.Undershoots);
+        Assert.Equal(30, right.MedianUndershootDistance);
+        Assert.Equal(1, right.LateralMisses);
+        Assert.Equal(40, right.MedianLateralDistance);
+        Assert.Equal(1, right.RightOfDirection);
+        Assert.Equal(0.5, right.UndershootRate);
     }
 
     private static TrialRecord<AimTrialSpec, AimTrialLayout, AimTrialEvaluation> Record(AimTrialEvaluation e, IReadOnlyList<InputEvent> events) =>

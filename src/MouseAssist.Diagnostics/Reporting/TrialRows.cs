@@ -131,6 +131,17 @@ public static class TrialRows
                 }
 
                 metrics[MetricKeys.TargetEntries] = e.TargetEntries;
+                if (e.PrimaryEndAlong is { } along && e.PrimaryEndLateral is { } lateral)
+                {
+                    metrics[MetricKeys.PrimaryEndAlongPx] = along;
+                    metrics[MetricKeys.PrimaryEndLateralPx] = lateral;
+                    metrics[MetricKeys.Undershoot] = e.Undershoot ? 1 : 0;
+                    metrics[MetricKeys.LateralMiss] = e.LateralMiss ? 1 : 0;
+                    if (e.Undershoot)
+                    {
+                        metrics[MetricKeys.UndershootPx] = e.UndershootDistance;
+                    }
+                }
             }
 
             return Row(TaskKeys.Aim, r, r.Evaluation?.Outcome, AimTrialOutcome.Hit, conditions, metrics);

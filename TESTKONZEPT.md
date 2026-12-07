@@ -13,7 +13,7 @@ Mit Einwilligung zunächst ein bis drei freiwillige Personen testen; Ergebnisse 
 | Simulierter Explorer mit Öffnen/Umbenennen/Verschieben | 15 | unbeabsichtigte Aktionen |
 | Zeiger ruhig im Ziel halten | 3 × 5 s | Streuung und maximale Auslenkung |
 | Zu markierter Zeile scrollen | 10 | Überschießen, Korrekturen |
-| Zielen: Kreis erscheint nach zufälliger Wartezeit, schnell anklicken | 40 (+4 Übung) | Reaktionszeit, Trefferquote, Overshoot-Quote je Richtung |
+| Zielen: Kreis erscheint nach zufälliger Wartezeit, schnell anklicken | 40 (+4 Übung) | Reaktionszeit, Trefferquote, Overshoot-, Zu-kurz- und Seitlich-daneben-Quote je Richtung |
 
 Anzahl und Dauer sind vorgeschlagene Startwerte. Pausen jederzeit, keine erzwungene Geschwindigkeit (Ausnahme: Zielen misst bewusst Tempo und kann übersprungen werden). Übungsversuche nicht in Auswertung einbeziehen. Aufgaben verständlich vorlesen oder anzeigen; Nutzer darf abbrechen.
 
@@ -22,7 +22,7 @@ Anzahl und Dauer sind vorgeschlagene Startwerte. Pausen jederzeit, keine erzwung
 - Klickdrift = max euklidische Distanz zur Down-Position bis Up; nicht nur Enddistanz.
 - Doppelklickintervall = Down2 − Down1; zusätzlich Up1 → Down2 und Ortsdifferenz erfassen.
 - Drag-Erfolg = korrektes Objekt im vorgesehenen Ziel; Startverzögerung und Fehler beim Loslassen separat.
-- Zielen: Reaktionszeit = Erscheinen bis Bewegung > 3 px vom Start (unter 100 ms = vorweggenommen, nicht gewertet); Overshoot = Zeigerprojektion auf die Achse Start → Zielmitte überschreitet Abstand + Radius vor dem Klick; Richtung in 90°-Sektoren.
+- Zielen: Reaktionszeit = Erscheinen bis Bewegung > 3 px vom Start (unter 100 ms = vorweggenommen, nicht gewertet); Overshoot = Zeigerprojektion auf die Achse Start → Zielmitte überschreitet Abstand + Radius vor dem Klick; Ende der ersten Bewegung = erster Punkt nach der Spitzengeschwindigkeit (20-ms-Fenster) mit < 20 % davon, gewertet wird die Position davor; zu kurz = dort Projektion vor Abstand − Radius (Strecke bis zum vorderen Rand); seitlich daneben = dort Abstand zur Achse > Radius (Seite relativ zur Bewegungsrichtung); Richtung in 90°-Sektoren.
 - Zielerfassungszeit, Median/P90; subjektive Anstrengung und Zufriedenheit auf verständlicher Skala 1–5.
 - Werte mit physischer Pixel-/DPI-Konfiguration dokumentieren; Gerätewechsel nicht ungeprüft zusammenfassen.
 

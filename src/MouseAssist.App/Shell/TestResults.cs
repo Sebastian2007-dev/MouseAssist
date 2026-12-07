@@ -14,8 +14,11 @@ namespace MouseAssist.App.Shell;
 /// <summary>Große Kennzahl auf der Ergebnisseite.</summary>
 internal sealed record ResultCard(string Value, string Label, string Caption);
 
-/// <summary>Overshoot-Anteil für eine Richtung (Zielen).</summary>
-internal sealed record DirectionBar(string Label, string Arrow, double Rate, string ValueText, string Caption);
+/// <summary>Anteil und typische Strecke einer Abweichungsart (Zielen).</summary>
+internal sealed record DirectionCell(double Rate, string ValueText, string Caption);
+
+/// <summary>Abweichungen je Bewegungsrichtung (Zielen).</summary>
+internal sealed record DirectionBar(string Label, string Arrow, DirectionCell Over, DirectionCell Under, DirectionCell Lateral);
 
 /// <summary>Kurzauswertung eines Tests. Neutral formuliert; keine Bewertung als gut/schlecht, keine Diagnose.</summary>
 internal sealed record TestResult(
@@ -123,6 +126,16 @@ internal static class TestResults
             cards.Add(new ResultCard(overshoot.Mean.ToString("P0", C), "Overshoot", "über das Ziel hinaus"));
         }
 
+        if (s.Metrics.GetValueOrDefault(MetricKeys.Undershoot) is { } undershoot)
+        {
+            cards.Add(new ResultCard(undershoot.Mean.ToString("P0", C), "Zu kurz", "erste Bewegung endet vor dem Ziel"));
+        }
+
+        if (s.Metrics.GetValueOrDefault(MetricKeys.LateralMiss) is { } lateralMiss)
+        {
+            cards.Add(new ResultCard(lateralMiss.Mean.ToString("P0", C), "Seitlich daneben", "erste Bewegung endet neben dem Ziel"));
+        }
+
         var details = new List<string>();
         if (s.Metrics.GetValueOrDefault(MetricKeys.ClickErrorPx) is { } error)
         {
@@ -132,6 +145,26 @@ internal static class TestResults
         if (s.Metrics.GetValueOrDefault(MetricKeys.OvershootPx) is { } overshootPx)
         {
             details.Add(string.Format(C, "Wenn übers Ziel hinaus, dann typisch {0:0} px über den Rand.", overshootPx.Median));
+        }
+
+        if (s.Metrics.GetValueOrDefault(MetricKeys.UndershootPx) is { } undershootPx)
+        {
+            details.Add(string.Format(C, "Wenn zu kurz, dann typisch {0:0} px vor dem Rand.", undershootPx.Median));
+        }
+
+        var lateralRows = rows.Where(r => r.IsValid && r.Metrics.GetValueOrDefault(MetricKeys.LateralMiss) > 0 && r.Metrics.ContainsKey(MetricKeys.PrimaryEndLateralPx))
+            .Select(r => r.Metrics[MetricKeys.PrimaryEndLateralPx]).ToArray();
+        if (lateralRows.Length > 0)
+        {
+            var right = lateralRows.Count(l => l > 0);
+            var side = right * 2 > lateralRows.Length ? "meist rechts" : right * 2 < lateralRows.Length ? "meist links" : "gleich oft links und rechts";
+            details.Add(string.Format(
+                C,
+                "Seitlich daneben: {0} der Bewegungsrichtung ({1}× rechts, {2}× links), typisch {3:0} px von der Achse.",
+                side,
+                right,
+                lateralRows.Length - right,
+                Diagnostics.Statistics.Distribution.Of(lateralRows.Select(Math.Abs))!.Median));
         }
 
         if (s.Metrics.GetValueOrDefault(MetricKeys.TargetEntries) is { } entries && entries.Mean > 1.05)
@@ -153,12 +186,19 @@ internal static class TestResults
         var directions = AimDirectionStatistics.FromRows(rows).Select(d => new DirectionBar(
             DirectionName(d.Direction),
             d.Direction switch { AimDirection.Left => "", AimDirection.Right => "", AimDirection.Up => "", _ => "" },
-            d.OvershootRate ?? 0,
-            d.OvershootRate is { } rate ? rate.ToString("P0", C) : "–",
-            d.Trials == 0 ? "keine Versuche" : string.Format(C, "{0} von {1}{2}", d.Overshoots, d.Trials, d.MedianOvershootDistance is { } m ? string.Format(C, " · {0:0} px", m) : string.Empty))).ToArray();
+            Cell(d.Overshoots, d.Trials, d.MedianOvershootDistance),
+            Cell(d.Undershoots, d.Trials, d.MedianUndershootDistance),
+            Cell(d.LateralMisses, d.Trials, d.MedianLateralDistance))).ToArray();
 
         return new TestResult(true, Overall(stats), cards, details, directions);
     }
+
+    private static DirectionCell Cell(int count, int trials, double? medianDistance) => trials == 0
+        ? new DirectionCell(0, "–", "keine Versuche")
+        : new DirectionCell(
+            (double)count / trials,
+            ((double)count / trials).ToString("P0", C),
+            string.Format(C, "{0} von {1}{2}", count, trials, medianDistance is { } m ? string.Format(C, " · {0:0} px", m) : string.Empty));
 
     private static string DirectionName(AimDirection direction) => direction switch
     {

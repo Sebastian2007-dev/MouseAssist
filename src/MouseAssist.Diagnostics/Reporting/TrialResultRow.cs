@@ -93,6 +93,21 @@ public static class MetricKeys
 
     public const string TargetEntries = "targetEntries";
 
+    /// <summary>Ende der ersten Bewegung entlang der Achse relativ zur Zielmitte (negativ = davor).</summary>
+    public const string PrimaryEndAlongPx = "primaryEndAlongPx";
+
+    /// <summary>Ende der ersten Bewegung quer zur Achse (positiv = rechts der Bewegungsrichtung).</summary>
+    public const string PrimaryEndLateralPx = "primaryEndLateralPx";
+
+    /// <summary>1 = erste Bewegung endet vor dem vorderen Zielrand.</summary>
+    public const string Undershoot = "undershoot";
+
+    /// <summary>Nur bei Undershoot: Abstand zum vorderen Zielrand.</summary>
+    public const string UndershootPx = "undershootPx";
+
+    /// <summary>1 = erste Bewegung endet seitlich neben dem Ziel.</summary>
+    public const string LateralMiss = "lateralMiss";
+
     public static string DisplayName(string metric) => metric switch
     {
         AcquisitionMs => "Zielerfassungszeit (ms)",
@@ -112,6 +127,11 @@ public static class MetricKeys
         Overshoot => "Overshoot (Anteil)",
         OvershootPx => "Overshoot-Strecke (px)",
         TargetEntries => "Eintritte ins Ziel",
+        PrimaryEndAlongPx => "Ende 1. Bewegung längs zur Zielmitte (px)",
+        PrimaryEndLateralPx => "Ende 1. Bewegung seitlich (px)",
+        Undershoot => "Undershoot (Anteil)",
+        UndershootPx => "Undershoot-Strecke (px)",
+        LateralMiss => "Seitlich daneben (Anteil)",
         _ => metric,
     };
 }
