@@ -94,7 +94,9 @@ internal sealed class HomePage(
     ICommand improve,
     ICommand restore,
     bool settingsChanged,
-    string statusText) : PageViewModel
+    string statusText,
+    string assistText,
+    ICommand turnOffAssist) : PageViewModel
 {
     public IReadOnlyList<SummaryEntry> Tests => tests;
 
@@ -110,6 +112,13 @@ internal sealed class HomePage(
     public string StatusText => statusText;
 
     public bool HasStatus => statusText.Length > 0;
+
+    /// <summary>Zustand der individuellen Anpassung; leer, wenn aus.</summary>
+    public string AssistText => assistText;
+
+    public bool HasAssist => assistText.Length > 0;
+
+    public ICommand TurnOffAssistCommand => turnOffAssist;
 
     public ICommand StartGuidedCommand => startGuided;
 
@@ -150,22 +159,51 @@ internal sealed class ImprovementItem(SettingRecommendation recommendation, Acti
     }
 }
 
-/// <summary>Vorschläge für Windows-Einstellungen aus den Messwerten; nichts wird ohne Bestätigung geändert.</summary>
+/// <summary>Ein auswählbarer Baustein der individuellen Anpassung (Hintergrunddienst).</summary>
+internal sealed class AssistItem(AssistCandidate candidate, Action selectionChanged) : ObservableObject
+{
+    private bool _isSelected = candidate.Preselected;
+
+    public AssistCandidate Candidate => candidate;
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (SetProperty(ref _isSelected, value))
+            {
+                selectionChanged();
+            }
+        }
+    }
+}
+
+/// <summary>
+/// Vorschläge aus den Messwerten: Windows-Einstellungen und individuelle Anpassung über den Hintergrunddienst.
+/// Nichts wird ohne Bestätigung geändert.
+/// </summary>
 internal sealed class ImprovementsPage : PageViewModel
 {
     private readonly ImprovementItem[] _items;
+    private readonly AssistItem[] _assistItems;
     private string _statusText = string.Empty;
 
     public ImprovementsPage(
         RecommendationResult result,
+        IReadOnlyList<AssistCandidate> assist,
         bool settingsChanged,
-        Action<IReadOnlyList<SettingRecommendation>> apply,
+        Action<IReadOnlyList<SettingRecommendation>, IReadOnlyList<AssistCandidate>> apply,
         ICommand restore,
         ICommand done)
     {
         _items = [];
-        ApplyCommand = new RelayCommand(() => apply(_items.Where(i => i.IsSelected).Select(i => i.Recommendation).ToArray()), () => _items.Any(i => i.IsSelected));
+        _assistItems = [];
+        ApplyCommand = new RelayCommand(
+            () => apply(_items.Where(i => i.IsSelected).Select(i => i.Recommendation).ToArray(), _assistItems.Where(i => i.IsSelected).Select(i => i.Candidate).ToArray()),
+            () => _items.Any(i => i.IsSelected) || _assistItems.Any(i => i.IsSelected));
         _items = result.Recommendations.Select(r => new ImprovementItem(r, ApplyCommand.RaiseCanExecuteChanged)).ToArray();
+        _assistItems = assist.Select(a => new AssistItem(a, ApplyCommand.RaiseCanExecuteChanged)).ToArray();
         Notes = result.Notes;
         DirectionalCandidates = result.DirectionalCandidates;
         SettingsChanged = settingsChanged;
@@ -175,15 +213,21 @@ internal sealed class ImprovementsPage : PageViewModel
 
     public IReadOnlyList<ImprovementItem> Items => _items;
 
+    public IReadOnlyList<AssistItem> AssistItems => _assistItems;
+
+    public bool HasAssistItems => _assistItems.Length > 0;
+
     public bool HasItems => Items.Count > 0;
 
-    public bool HasNoItems => Items.Count == 0;
+    public bool HasAnyItems => Items.Count > 0 || _assistItems.Length > 0;
+
+    public bool HasNoItems => !HasAnyItems;
 
     public IReadOnlyList<string> Notes { get; }
 
     public bool HasNotes => Notes.Count > 0;
 
-    /// <summary>Richtungsabhängige Anpassungen; Windows bietet sie nicht, erst der Hintergrunddienst (Phase 2).</summary>
+    /// <summary>Seitliche Abweichung je Richtung (Drehausgleich, noch nicht umgesetzt).</summary>
     public IReadOnlyList<string> DirectionalCandidates { get; }
 
     public bool HasDirectional => DirectionalCandidates.Count > 0;

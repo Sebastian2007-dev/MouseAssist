@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\MouseAssist.Core\MouseAssist.Core.csproj" />
+    <ProjectReference Include="..\MouseAssist.Storage\MouseAssist.Storage.csproj" />
+    <ProjectReference Include="..\MouseAssist.Windows\MouseAssist.Windows.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- Ohne Fenster und ohne Konsole. -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

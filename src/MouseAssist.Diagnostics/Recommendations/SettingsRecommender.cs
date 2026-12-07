@@ -41,7 +41,7 @@ public sealed record SettingRecommendation(
     }
 }
 
-/// <summary>Vorschläge, Hinweise ohne Einstellungsänderung und Kandidaten, die erst der Hintergrunddienst umsetzen kann.</summary>
+/// <summary>Vorschläge, Hinweise ohne Einstellungsänderung und Richtungshinweise (Drehausgleich, noch nicht umsetzbar).</summary>
 public sealed record RecommendationResult(
     IReadOnlyList<SettingRecommendation> Recommendations,
     IReadOnlyList<string> Notes,
@@ -85,7 +85,7 @@ public static class SettingsRecommender
         DragThreshold(valid, current, pixelsPerUnit, recommendations);
         Pointer(valid, current, recommendations, notes);
 
-        return new RecommendationResult(recommendations, notes, DirectionReach.Candidates(DirectionReach.Compute(valid)));
+        return new RecommendationResult(recommendations, notes, DirectionReach.AngleNotes(DirectionReach.Compute(valid)));
     }
 
     private static void DoubleClickTime(TrialResultRow[] rows, MouseSettings current, List<SettingRecommendation> output, List<string> notes)

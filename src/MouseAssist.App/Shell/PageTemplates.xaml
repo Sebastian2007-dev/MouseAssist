@@ -447,6 +447,31 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
+                <StackPanel Visibility="{Binding HasAssistItems, Converter={StaticResource BoolToVisibility}}" Margin="0,8,0,0">
+                    <TextBlock Text="Individuelle Mausanpassung" Style="{StaticResource Text.Subtitle}" />
+                    <TextBlock Style="{StaticResource Text.Subtle}" Margin="0,4,0,10" TextWrapping="Wrap"
+                               Text="Was Windows nicht kann, übernimmt ein kleiner Hintergrunddienst ohne Fenster. Tasten bleiben unverändert; Notaus/Pause jederzeit mit Strg+Alt+Umschalt+M. Wenn Sie die Anpassung behalten, startet er mit Windows." />
+                    <ItemsControl ItemsSource="{Binding AssistItems}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type shell:AssistItem}">
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="20,16">
+                                    <DockPanel>
+                                        <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,4,14,0"
+                                                  AutomationProperties.Name="{Binding Candidate.Title}" />
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Candidate.Title}" Style="{StaticResource Text.Subtitle}" />
+                                            <Border Background="{DynamicResource App.AccentSoft}" CornerRadius="8" Padding="12,6" Margin="0,6,0,8" HorizontalAlignment="Left">
+                                                <TextBlock Text="{Binding Candidate.ValueText}" Style="{StaticResource Text.Body}" FontWeight="SemiBold" Foreground="{DynamicResource App.Accent}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Candidate.Reason}" Style="{StaticResource Text.Subtle}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding HasNoItems, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel>
                         <TextBlock Text="Keine Änderung vorgeschlagen" Style="{StaticResource Text.Subtitle}" />
@@ -473,12 +498,12 @@
                     <StackPanel>
                         <DockPanel>
                             <Border DockPanel.Dock="Right" Background="{DynamicResource App.CardAlt}" CornerRadius="8" Padding="10,4" VerticalAlignment="Top">
-                                <TextBlock Text="kommt mit dem Hintergrunddienst" Style="{StaticResource Text.Caption}" />
+                                <TextBlock Text="Ausgleich kommt später" Style="{StaticResource Text.Caption}" />
                             </Border>
-                            <TextBlock Text="Richtungsabhängige Empfindlichkeit" Style="{StaticResource Text.Subtitle}" />
+                            <TextBlock Text="Seitliche Abweichung je Richtung" Style="{StaticResource Text.Subtitle}" />
                         </DockPanel>
                         <TextBlock Style="{StaticResource Text.Subtle}" Margin="0,4,0,10" TextWrapping="Wrap"
-                                   Text="Ihre Zielbewegungen unterscheiden sich je nach Richtung. Windows kann die Empfindlichkeit nur für alle Richtungen gemeinsam ändern; eine Anpassung je Richtung übernimmt später der Hintergrunddienst. Gemessen:" />
+                                   Text="In diesen Richtungen zieht Ihre Bewegung schräg weg. Ein Drehausgleich im Hintergrunddienst ist geplant. Gemessen:" />
                         <ItemsControl ItemsSource="{Binding DirectionalCandidates}" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -498,7 +523,7 @@
 
                 <DockPanel Margin="0,24,0,0">
                     <Button DockPanel.Dock="Right" Style="{StaticResource Button.Accent}" Content="Übernehmen und _nachtesten" Command="{Binding ApplyCommand}"
-                            Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibility}}" IsDefault="True" />
+                            Visibility="{Binding HasAnyItems, Converter={StaticResource BoolToVisibility}}" IsDefault="True" />
                     <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="_Ohne Änderung zur Startseite" Command="{Binding DoneCommand}" Margin="0,0,12,0" />
                     <Button Style="{StaticResource Button.Subtle}" Content="Ursprüngliche Einstellungen _wiederherstellen" Command="{Binding RestoreCommand}" HorizontalAlignment="Left"
                             Visibility="{Binding SettingsChanged, Converter={StaticResource BoolToVisibility}}" />
@@ -603,9 +628,21 @@
                         <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="_Ursprüngliche wiederherstellen" Command="{Binding RestoreCommand}" VerticalAlignment="Center" />
                         <TextBlock Text="&#xE713;" Style="{StaticResource Icon}" FontSize="22" Margin="0,2,14,0" VerticalAlignment="Top" />
                         <StackPanel Margin="0,0,16,0">
-                            <TextBlock Text="Angepasste Mauseinstellungen sind aktiv" Style="{StaticResource Text.Subtitle}" />
+                            <TextBlock Text="Angepasste Windows-Mauseinstellungen sind aktiv" Style="{StaticResource Text.Subtitle}" />
                             <TextBlock Text="MouseAssist hat Windows-Einstellungen geändert. Die ursprünglichen Werte sind gesichert und lassen sich jederzeit vollständig zurückholen."
                                        Style="{StaticResource Text.Subtle}" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,14,16"
+                        Visibility="{Binding HasAssist, Converter={StaticResource BoolToVisibility}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Button.Base}" Content="_Ausschalten" Command="{Binding TurnOffAssistCommand}" VerticalAlignment="Center" />
+                        <TextBlock Text="&#xE962;" Style="{StaticResource Icon}" FontSize="22" Margin="0,2,14,0" VerticalAlignment="Top" />
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="Individuelle Mausanpassung" Style="{StaticResource Text.Subtitle}" />
+                            <TextBlock Text="{Binding AssistText}" Style="{StaticResource Text.Subtle}" Margin="0,4,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </DockPanel>
                 </Border>

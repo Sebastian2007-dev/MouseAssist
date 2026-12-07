@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/MouseAssist.Agent/MouseAssist.Agent.csproj" />
     <Project Path="src/MouseAssist.App/MouseAssist.App.csproj" />
     <Project Path="src/MouseAssist.Core/MouseAssist.Core.csproj" />
     <Project Path="src/MouseAssist.Diagnostics/MouseAssist.Diagnostics.csproj" />

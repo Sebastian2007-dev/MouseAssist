@@ -23,16 +23,16 @@ Alle Aufgaben offen. IDs dienen als Vorschlag für GitHub Issues.
 
 ## Epic 2 – Assistenz-Engine
 - [x] A01 Zustandsautomat mit deterministischen Tests. (`Core.Gestures`: Klickstabilisierung nach Down und optional nach Up, `GestureReplay` bildet den Hook nach und wertet Aufzeichnungen mit Kandidatenwerten neu aus.)
-- [ ] A02 Windows-Hook-Adapter und getrennte Raw-Input-Diagnostik.
+- [ ] A02 Windows-Hook-Adapter und getrennte Raw-Input-Diagnostik. (Hook fertig: `Windows.Assist.AssistHook`; Raw-Input-Diagnostik offen.)
 - [ ] A03 Klickstabilisierung mit Distanz-/Zeitgrenze.
 - [ ] A04 Drag-Freigabe und konsistente Ereignispaare.
-- [ ] A05 Eigene synthetische Eingaben markieren; Rekursion verhindern.
-- [ ] A06 Tray-Pause, Notfall-Hotkey, fail-open und Kompatibilitätstests.
+- [x] A05 Eigene synthetische Eingaben markieren; Rekursion verhindern. (dwExtraInfo-Marke, fremde Injektionen unverändert.)
+- [ ] A06 Tray-Pause, Notfall-Hotkey, fail-open und Kompatibilitätstests. (Hotkey Strg+Alt+Umschalt+M mit Ton, fail-open bei Ausnahme/Überlast vorhanden; Tray bewusst weggelassen – Nutzer will keine UI; Kompatibilitätstests offen.)
 - [ ] A07 A/B-Pilot; Filter nur nach erfolgreicher Validierung freigeben.
-- [ ] A08 Hintergrunddienst als eigener Prozess ohne Fenster: Autostart (HKCU Run), bestätigtes Profil laden, Named Pipe zum Test-Hub, Notaus per Hotkey.
-- [ ] A10 Präzisionsbremse (vgl. R03): bei langsamer Korrekturbewegung nahe dem Bewegungsende Verstärkung senken; gegen Overshoot und seitliches Danebenliegen. Gegenaufgabe: schnelles Zielen, Zeichnen.
+- [x] A08 Hintergrunddienst als eigener Prozess ohne Fenster: Autostart (HKCU Run), bestätigtes Profil laden, Notaus per Hotkey. (Statt Named Pipe: Profil-/Statusdatei, benannter Mutex und Stop-Ereignis.)
+- [ ] A10 (experimentell umgesetzt, nicht vorausgewählt) Präzisionsbremse (vgl. R03): bei langsamer Korrekturbewegung nahe dem Bewegungsende Verstärkung senken; gegen Overshoot und seitliches Danebenliegen. Gegenaufgabe: schnelles Zielen, Zeichnen.
 - [ ] A11 Wirkung offline prüfen: aufgezeichnete Zielen-/Klickversuche per Replay mit Kandidatenwerten neu auswerten, bevor ein Filter live läuft.
-- [ ] A09 Richtungsabhängige Empfindlichkeit (Verstärkung je Richtung, optional Drehausgleich) aus Zielen-Daten; Gegenaufgabe: schnelle Bewegungen und Zeichnen. (Analyse und Anzeige im Hub vorhanden.)
+- [ ] A09 Richtungsabhängige Empfindlichkeit (Verstärkung je Richtung, optional Drehausgleich) aus Zielen-Daten; Gegenaufgabe: schnelle Bewegungen und Zeichnen. (Verstärkung je Richtung live mit Nachtest; Drehausgleich offen.)
 
 ## Epic 3 – Personalisierung
 - [ ] P01 Versionierte lokale Profile und Reset.

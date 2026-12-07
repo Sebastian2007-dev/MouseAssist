@@ -1,8 +1,11 @@
 using System.Globalization;
+using MouseAssist.App.Improvements;
 using MouseAssist.App.Infrastructure;
 using MouseAssist.App.Recording;
 using MouseAssist.App.Reporting;
 using MouseAssist.App.Theme;
+using MouseAssist.Core.Assist;
+using MouseAssist.Diagnostics.Grading;
 using MouseAssist.Diagnostics.Recommendations;
 using MouseAssist.Storage.Settings;
 using MouseAssist.Windows.Settings;
@@ -22,6 +25,7 @@ internal sealed class ShellViewModel : ObservableObject
     private readonly ThemeManager _theme;
     private readonly JsonAppSettingsStore _store;
     private readonly MouseSettingsService _mouseSettings;
+    private readonly AgentController _agent;
     private string _homeStatus = string.Empty;
     private AppSettings _settings;
     private List<(Func<PageViewModel> Create, int Step)> _flow = [];
@@ -36,7 +40,8 @@ internal sealed class ShellViewModel : ObservableObject
         ThemeManager theme,
         JsonAppSettingsStore store,
         AppSettings settings,
-        MouseSettingsService mouseSettings)
+        MouseSettingsService mouseSettings,
+        AgentController agent)
     {
         _tests = tests;
         _report = report;
@@ -45,6 +50,13 @@ internal sealed class ShellViewModel : ObservableObject
         _store = store;
         _settings = settings;
         _mouseSettings = mouseSettings;
+        _agent = agent;
+
+        // Bestätigte Anpassung ohne laufenden Dienst (z. B. Autostart deaktiviert): beim Öffnen des Hubs starten.
+        if (agent.Profile.IsActive)
+        {
+            agent.EnsureRunning();
+        }
 
         Steps = [new StepItem("Start"), .. tests.Select(t => new StepItem(t.Title)), new StepItem("Ergebnis")];
         ToggleThemeCommand = new RelayCommand(ToggleTheme);
@@ -221,15 +233,53 @@ internal sealed class ShellViewModel : ObservableObject
             new RelayCommand(ShowImprovements),
             new RelayCommand(RestoreAndGoHome),
             _mouseSettings.HasBackup,
-            _homeStatus);
+            _homeStatus,
+            AssistText(),
+            new RelayCommand(() => { _agent.TurnOff(); _homeStatus = "Die individuelle Mausanpassung ist ausgeschaltet."; GoHome(); }));
         _homeStatus = string.Empty;
     }
 
+    /// <summary>Kurzbeschreibung der individuellen Anpassung für die Startseite; leer, wenn aus.</summary>
+    private string AssistText()
+    {
+        var profile = _agent.Profile;
+        if (!profile.IsActive)
+        {
+            return string.Empty;
+        }
+
+        var status = _agent.Status;
+        var state = !_agent.IsRunning
+            ? "Hintergrunddienst läuft nicht"
+            : status?.Message ?? "Hintergrunddienst läuft";
+        return string.Format(CultureInfo.CurrentCulture, "{0} · {1}. Notaus/Pause: Strg+Alt+Umschalt+M{2}", Describe(profile), state, _agent.IsAutostartEnabled ? " · startet mit Windows" : string.Empty);
+    }
+
+    private static string Describe(AssistProfile profile)
+    {
+        var parts = new List<string>();
+        var g = profile.Gain;
+        foreach (var (name, value) in new[] { ("rechts", g.Right), ("links", g.Left), ("oben", g.Up), ("unten", g.Down) })
+        {
+            if (value != 1)
+            {
+                parts.Add(string.Format(CultureInfo.CurrentCulture, "nach {0} ×{1:0.00}", name, value));
+            }
+        }
+
+        if (profile.Brake is { } brake)
+        {
+            parts.Add(string.Format(CultureInfo.CurrentCulture, "Präzisionsbremse unter {0:0} px/s", brake.SlowSpeed));
+        }
+
+        return string.Join(", ", parts);
+    }
+
     /// <summary>Vorschläge aus allen bisherigen Ergebnissen; ohne Bestätigung wird nichts geändert.</summary>
-    private void ShowImprovements() => ShowImprovements([], string.Empty);
+    private void ShowImprovements() => ShowImprovements([], [], string.Empty);
 
     /// <param name="exclude">In dieser Runde nicht erneut vorschlagen (eben zurückgenommen).</param>
-    private void ShowImprovements(HashSet<MouseSettingKind> exclude, string status)
+    private void ShowImprovements(HashSet<MouseSettingKind> exclude, HashSet<AssistCandidateKind> excludeAssist, string status)
     {
         _flow = [];
         IsGuided = false;
@@ -237,11 +287,13 @@ internal sealed class ShellViewModel : ObservableObject
         var rows = _tests.SelectMany(t => t.Runner.CreateSessionReport()?.Trials ?? []).ToArray();
         var result = SettingsRecommender.Recommend(rows, _mouseSettings.Read(), NativeMouseSettings.PixelsPerUnit);
         result = result with { Recommendations = result.Recommendations.Where(r => !exclude.Contains(r.Kind)).ToArray() };
+        var assist = AssistRecommender.Recommend(rows).Where(a => !excludeAssist.Contains(a.Kind)).ToArray();
         ImprovementsPage? page = null;
         page = new ImprovementsPage(
             result,
+            assist,
             _mouseSettings.HasBackup,
-            selected => ApplyAndRecheck(selected, page!),
+            (selected, selectedAssist) => ApplyAndRecheck(selected, selectedAssist, page!),
             new RelayCommand(RestoreAndGoHome),
             new RelayCommand(GoHome))
         {
@@ -251,19 +303,35 @@ internal sealed class ShellViewModel : ObservableObject
     }
 
     /// <summary>Ausgewählte Vorschläge anwenden, betroffene Tests wiederholen, danach vergleichen.</summary>
-    private void ApplyAndRecheck(IReadOnlyList<SettingRecommendation> selected, ImprovementsPage page)
+    private void ApplyAndRecheck(IReadOnlyList<SettingRecommendation> selected, IReadOnlyList<AssistCandidate> selectedAssist, ImprovementsPage page)
     {
         var current = _mouseSettings.Read();
-        var target = selected.Aggregate(current, (settings, r) => r.ApplyTo(settings));
-        var affected = _tests.Where(t => selected.Any(r => r.RecheckTests.Contains(t.Key))).ToArray();
+        var previousProfile = _agent.Profile;
+        var affectedKeys = selected.SelectMany(r => r.RecheckTests).Concat(selectedAssist.Count > 0 ? [TestGrades.Aim] : []).ToHashSet();
+        var affected = _tests.Where(t => affectedKeys.Contains(t.Key)).ToArray();
         var before = affected.ToDictionary(t => t, t => TestResults.Build(t.Key, t.Runner.CreateSessionReport(), t.Runner.Thresholds));
-        if (_mouseSettings.Apply(target) is { } error)
+
+        if (selected.Count > 0 && _mouseSettings.Apply(selected.Aggregate(current, (settings, r) => r.ApplyTo(settings))) is { } error)
         {
             page.StatusText = error;
             return;
         }
 
-        var changes = selected.Select(r => string.Format(CultureInfo.CurrentCulture, "{0}: {1} → {2}", r.Title, r.CurrentText, r.ProposedText)).ToArray();
+        if (selectedAssist.Count > 0)
+        {
+            var baseProfile = previousProfile.IsActive ? previousProfile : AssistProfile.Off;
+            var profile = selectedAssist.Aggregate(baseProfile with { Enabled = true }, (p, a) => a.ApplyTo(p));
+            if (_agent.Activate(profile) is { } agentError)
+            {
+                _mouseSettings.RevertTo(current);
+                page.StatusText = agentError;
+                return;
+            }
+        }
+
+        var changes = selected.Select(r => string.Format(CultureInfo.CurrentCulture, "{0}: {1} → {2}", r.Title, r.CurrentText, r.ProposedText))
+            .Concat(selectedAssist.Select(a => string.Format(CultureInfo.CurrentCulture, "{0}: {1}", a.Title, a.ValueText)))
+            .ToArray();
         var flow = new List<(Func<PageViewModel>, int)>();
         for (var i = 0; i < affected.Length; i++)
         {
@@ -277,24 +345,51 @@ internal sealed class ShellViewModel : ObservableObject
             () => new ComparisonPage(
                 affected.Select(t => new ComparisonEntry(t, before[t], TestResults.Build(t.Key, t.Runner.CreateSessionReport(), t.Runner.Thresholds))).ToArray(),
                 changes,
-                new RelayCommand(() => { _homeStatus = "Die neuen Einstellungen sind aktiv. Sie können sie auf der Startseite jederzeit zurücksetzen."; GoHome(); }),
+                new RelayCommand(() => Keep(selectedAssist.Count > 0)),
                 new RelayCommand(RestoreAndGoHome),
-                new RelayCommand(() => AdjustAgain(current, selected))),
+                new RelayCommand(() => AdjustAgain(current, previousProfile, selected, selectedAssist))),
             0));
         Run(flow, guided: false);
+    }
+
+    /// <summary>Behalten: Bei individueller Anpassung startet der Dienst künftig mit Windows.</summary>
+    private void Keep(bool withAssist)
+    {
+        if (withAssist)
+        {
+            _agent.SetAutostart(true);
+        }
+
+        _homeStatus = withAssist
+            ? "Die Anpassung ist aktiv und startet künftig mit Windows. Ausschalten jederzeit auf der Startseite, Notaus/Pause mit Strg+Alt+Umschalt+M."
+            : "Die neuen Einstellungen sind aktiv. Sie können sie auf der Startseite jederzeit zurücksetzen.";
+        GoHome();
     }
 
     /// <summary>
     /// Nächste Runde: Bei Verschlechterung wird die letzte Runde zurückgenommen und ihre Vorschläge ausgelassen; sonst
     /// wird mit den neuen Ergebnissen (Nachtest ersetzt die alten Daten dieses Tests) neu vorgeschlagen.
     /// </summary>
-    private void AdjustAgain(Core.Settings.MouseSettings previous, IReadOnlyList<SettingRecommendation> tried)
+    private void AdjustAgain(Core.Settings.MouseSettings previous, AssistProfile previousProfile, IReadOnlyList<SettingRecommendation> tried, IReadOnlyList<AssistCandidate> triedAssist)
     {
         if (CurrentPage is ComparisonPage { AnyWorse: true })
         {
             var error = _mouseSettings.RevertTo(previous);
+            if (triedAssist.Count > 0)
+            {
+                if (previousProfile.IsActive)
+                {
+                    _agent.Activate(previousProfile);
+                }
+                else
+                {
+                    _agent.TurnOff();
+                }
+            }
+
             ShowImprovements(
                 tried.Select(r => r.Kind).ToHashSet(),
+                triedAssist.Select(a => a.Kind).ToHashSet(),
                 error ?? "Die letzte Änderung wurde zurückgenommen. Hinweis: Die Ergebnisse der Nachtests stammen noch von der zurückgenommenen Einstellung.");
             return;
         }
@@ -302,9 +397,14 @@ internal sealed class ShellViewModel : ObservableObject
         ShowImprovements();
     }
 
+    /// <summary>Alles zurück: Windows-Originalwerte und individuelle Anpassung aus.</summary>
     private void RestoreAndGoHome()
     {
-        _homeStatus = _mouseSettings.Restore() ?? "Die ursprünglichen Windows-Einstellungen sind wiederhergestellt.";
+        var assistWasOn = _agent.Profile.IsActive || _agent.IsRunning;
+        _agent.TurnOff();
+        _homeStatus = _mouseSettings.HasBackup
+            ? _mouseSettings.Restore() ?? "Die ursprünglichen Windows-Einstellungen sind wiederhergestellt" + (assistWasOn ? ", die individuelle Anpassung ist aus." : ".")
+            : assistWasOn ? "Die individuelle Anpassung ist ausgeschaltet." : "Es war nichts geändert.";
         GoHome();
     }
 

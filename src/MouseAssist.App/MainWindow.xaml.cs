@@ -6,6 +6,7 @@ using MouseAssist.App.Aiming;
 using MouseAssist.App.ClickTasks;
 using MouseAssist.App.Drag;
 using MouseAssist.App.ExplorerTasks;
+using MouseAssist.App.Improvements;
 using MouseAssist.App.Recording;
 using MouseAssist.App.Reporting;
 using MouseAssist.App.Shell;
@@ -86,7 +87,7 @@ public partial class MainWindow : Window
 
         var report = new ReportViewModel(tests.Select(t => (Trials.IReportSource)t.Runner).ToArray(), () => ReadEnvironment(SystemGestureThresholds.Read()), ChooseExportFolder, time);
         var mouseSettings = new MouseSettingsService(new NativeMouseSettings(), MouseSettingsBackupStore.ForCurrentUser());
-        DataContext = new ShellViewModel(tests, report, new RecorderViewModel(time), theme, store, settings, mouseSettings);
+        DataContext = new ShellViewModel(tests, report, new RecorderViewModel(time), theme, store, settings, mouseSettings, new AgentController(AssistProfileStore.ForCurrentUser()));
 
         SourceInitialized += (_, _) => ApplyFrame();
         theme.Changed += (_, _) => ApplyFrame();

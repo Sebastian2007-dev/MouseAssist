@@ -1,4 +1,5 @@
 using System.Globalization;
+using MouseAssist.Core.Assist;
 using MouseAssist.Diagnostics.Aiming;
 using MouseAssist.Diagnostics.Reporting;
 using MouseAssist.Diagnostics.Statistics;
@@ -87,6 +88,35 @@ public sealed record DirectionReach(AimDirection Direction, int Trials, double M
         }
 
         return result;
+    }
+
+    /// <summary>Nur die Winkel-Hinweise (Drehausgleich, noch nicht umgesetzt); Reichweite übernimmt <see cref="Gains"/>.</summary>
+    public static IReadOnlyList<string> AngleNotes(IReadOnlyList<DirectionReach> directions) =>
+        Candidates(directions).Where(c => c.Contains("zieht", StringComparison.Ordinal)).ToArray();
+
+    /// <summary>Verstärkung je Richtung nach derselben Regel wie <see cref="Candidates"/>; unauffällige Richtungen 1.</summary>
+    public static DirectionalGain Gains(IReadOnlyList<DirectionReach> directions)
+    {
+        ArgumentNullException.ThrowIfNull(directions);
+        var enough = directions.Where(d => d.Trials >= MinTrials).ToArray();
+        if (enough.Length < 2)
+        {
+            return DirectionalGain.Neutral;
+        }
+
+        var overall = Distribution.Of(enough.Select(d => d.MedianReach))!.Median;
+        double GainOf(AimDirection direction)
+        {
+            var d = enough.FirstOrDefault(x => x.Direction == direction);
+            if (d is null || Math.Abs((d.MedianReach / overall) - 1) < ReachThreshold)
+            {
+                return 1;
+            }
+
+            return Math.Round(Math.Clamp(overall / d.MedianReach, 0.7, 1.4), 2);
+        }
+
+        return new DirectionalGain(GainOf(AimDirection.Right), GainOf(AimDirection.Left), GainOf(AimDirection.Up), GainOf(AimDirection.Down));
     }
 
     private static string Name(AimDirection d) => d switch

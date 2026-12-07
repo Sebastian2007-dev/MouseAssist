@@ -1,0 +1,191 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using MouseAssist.Core.Assist;
+using MouseAssist.Windows.Interop;
+using static MouseAssist.Windows.Interop.HookNativeMethods;
+
+namespace MouseAssist.Windows.Assist;
+
+/// <summary>
+/// Globaler Low-Level-Maus-Hook des Hintergrunddienstes. Physische Bewegungen werden verworfen und als absolute,
+/// markierte Bewegung zum geformten Ziel neu eingespeist (absolut, damit die Windows-Beschleunigung nicht doppelt
+/// wirkt). Tasten, Rad, fremde und eigene injizierte Ereignisse gehen unverändert durch. Fail-open: jede Ausnahme oder
+/// wiederholt langsame Verarbeitung schaltet die Anpassung ab. Installieren und Ereignisse laufen auf dem Thread mit
+/// der Nachrichtenschleife.
+/// </summary>
+public sealed unsafe class AssistHook : IDisposable
+{
+    /// <summary>Kennung eigener Eingaben in dwExtraInfo („MASS“), verhindert Rekursion.</summary>
+    public const nuint InjectionMarker = 0x4D415353;
+
+    /// <summary>Ab dieser Dauer gilt ein Aufruf als langsam (Ziel P99 &lt; 1 ms).</summary>
+    public static readonly TimeSpan SlowCall = TimeSpan.FromMilliseconds(5);
+
+    public const int MaxSlowCalls = 10;
+
+    private delegate nint HookProc(int nCode, nint wParam, nint lParam);
+
+    private readonly HookProc _proc;
+    private readonly bool _shapeForeignInjected;
+    private nint _hook;
+    private PointerShaper? _shaper;
+    private volatile bool _paused;
+    private volatile bool _failed;
+    private int _pendingInjections;
+    private POINT _pendingTarget;
+    private int _slowCalls;
+
+    /// <param name="shapeForeignInjected">Nur für automatische Prüfungen: auch fremde injizierte Bewegungen formen.</param>
+    public AssistHook(bool shapeForeignInjected = false)
+    {
+        _proc = Callback;
+        _shapeForeignInjected = shapeForeignInjected;
+    }
+
+    public bool IsPaused { get => _paused; set => _paused = value; }
+
+    /// <summary>Abgeschaltet nach Fehler oder Überlast; ein neues Profil setzt das zurück.</summary>
+    public bool HasFailed => _failed;
+
+    public string? FailureReason { get; private set; }
+
+    public bool IsActive => Volatile.Read(ref _shaper) is not null && !_paused && !_failed;
+
+    /// <summary>Profil wechseln (beliebiger Thread). Inaktive oder ungültige Profile schalten die Anpassung aus.</summary>
+    public void SetProfile(AssistProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        Volatile.Write(ref _shaper, profile.IsActive ? new PointerShaper(profile) : null);
+        _slowCalls = 0;
+        FailureReason = null;
+        _failed = false;
+    }
+
+    public void Install()
+    {
+        if (_hook != 0)
+        {
+            return;
+        }
+
+        _hook = SetWindowsHookEx(WH_MOUSE_LL, Marshal.GetFunctionPointerForDelegate(_proc), GetModuleHandle(0), 0);
+        if (_hook == 0)
+        {
+            throw new InvalidOperationException($"Maus-Hook konnte nicht installiert werden (Fehler {Marshal.GetLastPInvokeError()}).");
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_hook != 0)
+        {
+            UnhookWindowsHookEx(_hook);
+            _hook = 0;
+        }
+    }
+
+    private nint Callback(int nCode, nint wParam, nint lParam)
+    {
+        if (nCode != HC_ACTION)
+        {
+            return CallNextHookEx(_hook, nCode, wParam, lParam);
+        }
+
+        var start = Stopwatch.GetTimestamp();
+        try
+        {
+            return Handle(wParam, (MSLLHOOKSTRUCT*)lParam) ? 1 : CallNextHookEx(_hook, nCode, wParam, lParam);
+        }
+        catch (Exception ex)
+        {
+            // Fail-open: nichts mehr anpassen, dieses Ereignis normal weitergeben.
+            _failed = true;
+            FailureReason = ex.GetType().Name;
+            return CallNextHookEx(_hook, nCode, wParam, lParam);
+        }
+        finally
+        {
+            if (Stopwatch.GetElapsedTime(start) > SlowCall && ++_slowCalls >= MaxSlowCalls && !_failed)
+            {
+                _failed = true;
+                FailureReason = "zu langsame Verarbeitung";
+            }
+        }
+    }
+
+    /// <returns>true = Ereignis verwerfen.</returns>
+    private bool Handle(nint message, MSLLHOOKSTRUCT* info)
+    {
+        if ((info->Flags & LLMHF_INJECTED) != 0)
+        {
+            if (info->ExtraInfo == InjectionMarker)
+            {
+                if (_pendingInjections > 0)
+                {
+                    _pendingInjections--;
+                }
+
+                return false;
+            }
+
+            if (!_shapeForeignInjected)
+            {
+                return false;
+            }
+        }
+
+        var shaper = Volatile.Read(ref _shaper);
+        if (message != WM_MOUSEMOVE || shaper is null || _paused || _failed || !GetCursorPos(out var cursor))
+        {
+            return false;
+        }
+
+        // info->Pt = Zeiger + Bewegung nach Windows-Beschleunigung; Bezug ist der Zeiger vor dieser Bewegung.
+        var dx = info->Pt.X - cursor.X;
+        var dy = info->Pt.Y - cursor.Y;
+        var (ox, oy) = shaper.Shape(dx, dy, info->Time);
+        var origin = _pendingInjections > 0 ? _pendingTarget : cursor;
+        if (ox == 0 && oy == 0)
+        {
+            return true;
+        }
+
+        var target = Clamp(origin.X + ox, origin.Y + oy);
+        Inject(target);
+        return true;
+    }
+
+    private void Inject(POINT target)
+    {
+        var vx = NativeMethods.GetSystemMetrics(NativeMethods.SM_XVIRTUALSCREEN);
+        var vy = NativeMethods.GetSystemMetrics(NativeMethods.SM_YVIRTUALSCREEN);
+        var vw = Math.Max(2, NativeMethods.GetSystemMetrics(NativeMethods.SM_CXVIRTUALSCREEN));
+        var vh = Math.Max(2, NativeMethods.GetSystemMetrics(NativeMethods.SM_CYVIRTUALSCREEN));
+        var input = new INPUT
+        {
+            Type = INPUT_MOUSE,
+            Mouse = new MOUSEINPUT
+            {
+                Dx = (int)Math.Round((target.X - vx) * 65535.0 / (vw - 1)),
+                Dy = (int)Math.Round((target.Y - vy) * 65535.0 / (vh - 1)),
+                Flags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
+                ExtraInfo = InjectionMarker,
+            },
+        };
+
+        if (SendInput(1, &input, sizeof(INPUT)) == 1)
+        {
+            _pendingInjections++;
+            _pendingTarget = target;
+        }
+    }
+
+    private static POINT Clamp(int x, int y)
+    {
+        var vx = NativeMethods.GetSystemMetrics(NativeMethods.SM_XVIRTUALSCREEN);
+        var vy = NativeMethods.GetSystemMetrics(NativeMethods.SM_YVIRTUALSCREEN);
+        var vw = NativeMethods.GetSystemMetrics(NativeMethods.SM_CXVIRTUALSCREEN);
+        var vh = NativeMethods.GetSystemMetrics(NativeMethods.SM_CYVIRTUALSCREEN);
+        return new POINT { X = Math.Clamp(x, vx, vx + vw - 1), Y = Math.Clamp(y, vy, vy + vh - 1) };
+    }
+}

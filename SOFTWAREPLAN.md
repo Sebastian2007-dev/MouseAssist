@@ -56,7 +56,8 @@ flowchart TD
 ### Zwei Prozesse (Nutzervorgabe)
 - **Test-Hub** (`MouseAssist.App`): Tests, Auswertung, Noten, Vorschläge, Profilbestätigung. Wird nur bei Bedarf gestartet; ändert selbst nur native Einstellungen (Phase 1).
 - **Hintergrunddienst** (`MouseAssist.Agent`, geplant): startet per Autostart des Benutzers (HKCU\…\Run, keine Adminrechte) mit Windows, ohne Fenster, damit er nicht stört. Enthält Hook, Zustandsautomat und Filter (Phase 2), z. B. richtungsabhängige Empfindlichkeit. Liest nur das vom Hub bestätigte Profil; ohne bestätigtes Profil filtert er nichts.
-- Kommunikation: Profil als JSON-Datei plus lokale Named Pipe (nur aktueller Benutzer) für Status, Pause und Neuladen. Kein Netzwerk.
+- Kommunikation: assist-profile.json (Hub schreibt, Dienst lädt bei Änderung neu), agent-status.json (Dienst schreibt), benannter Mutex (läuft?) und Stop-Ereignis (beenden), alles in der Sitzung des Benutzers. Kein Netzwerk.
+- Formung: Hook verwirft physische Bewegungen und speist das geformte Ziel als absolute, markierte Bewegung ein (keine doppelte Windows-Beschleunigung). Tasten und Rad unverändert.
 - Absturz oder Beenden eines Prozesses darf den anderen nicht stören; der Dienst arbeitet fail-open.
 - Offen: Notaus ohne Fenster. Globaler Hotkey ist Pflicht; ob zusätzlich ein (ausblendbares) Tray-Symbol nötig ist, im Pilot klären (§7 verlangt Tray-Pause).
 

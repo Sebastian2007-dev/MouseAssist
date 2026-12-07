@@ -5,6 +5,8 @@
     <ProjectReference Include="..\MouseAssist.Windows\MouseAssist.Windows.csproj" />
     <ProjectReference Include="..\MouseAssist.Diagnostics\MouseAssist.Diagnostics.csproj" />
     <ProjectReference Include="..\MouseAssist.Storage\MouseAssist.Storage.csproj" />
+    <!-- Nur zum Mitliefern der Dienst-EXE neben dem Hub; kein Code-Zugriff. -->
+    <ProjectReference Include="..\MouseAssist.Agent\MouseAssist.Agent.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
