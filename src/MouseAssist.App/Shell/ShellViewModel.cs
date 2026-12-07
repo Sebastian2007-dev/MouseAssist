@@ -22,6 +22,7 @@ internal sealed class ShellViewModel : ObservableObject
     private readonly IReadOnlyList<TestDefinition> _tests;
     private readonly ReportViewModel _report;
     private readonly RecorderViewModel _recorder;
+    private readonly RawInput.RawInputViewModel _rawInput = new(TimeProvider.System);
     private readonly ThemeManager _theme;
     private readonly JsonAppSettingsStore _store;
     private readonly MouseSettingsService _mouseSettings;
@@ -585,7 +586,7 @@ internal sealed class ShellViewModel : ObservableObject
         _flow = [];
         IsGuided = false;
         _report.Refresh();
-        CurrentPage = new AdvancedPage(_report, _recorder, new RelayCommand(GoHome));
+        CurrentPage = new AdvancedPage(_report, _recorder, _rawInput, new RelayCommand(GoHome));
     }
 
     private List<SummaryEntry> SummaryEntries() =>

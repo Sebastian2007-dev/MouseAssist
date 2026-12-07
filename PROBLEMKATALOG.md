@@ -10,7 +10,7 @@ Evidenzstatus: E = in den ausgewählten Quellen direkt untersuchte Aufgaben/Ans�
 | P04 | Datei wird umbenannt | langsame getrennte Klicks auf Namen | simuliertes Explorer-Szenario | P03 zuerst; Kontextschutz später | H |
 | P05 | Kleine Ziele verfehlt | Zielgröße, Geschwindigkeit | Fehler nach Zielgröße | adaptive Präzisionshilfe | E S06/S07 |
 | P06 | Zeiger schwankt | ungewollte Bewegungen | Ruhetest, Bewegungsprofil | vorsichtige Glättung | H |
-| P07 | Mehrfachklick statt Einzelklick | Tastenbedienung oder Hardware | zusätzliche Klicks im Test | Entprellung, Hardwarecheck | H |
+| P07 | Mehrfachklick statt Einzelklick | Tastenbedienung oder Hardware | zusätzliche Klicks im Test; Raw-Input-Diagnose zählt Wiederauslösung < 30 ms und Drücke < 15 ms (A02) | Entprellung, Hardwarecheck | H |
 | P08 | Ziehen bricht vorzeitig ab | frühzeitiges Loslassen | Drop-Position, Haltezeit | optionaler Drag-Lock | H |
 | P09 | Scrollen überschießt | Radraster, Tempo | Zielzeilenabweichung | Scroll-Toleranz | H |
 | P10 | Rechtsklick unbeabsichtigt | Griff, Taste verwechselt | falsche Taste in Test | optionaler Filter | H |

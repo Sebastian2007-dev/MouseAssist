@@ -719,7 +719,7 @@
                     <Button Style="{StaticResource Button.Subtle}" Command="{Binding AdvancedCommand}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" Margin="0,2,8,0" FontSize="14" />
-                            <TextBlock Text="Erweitert: Export, Pilotangaben, Rekorder" />
+                            <TextBlock Text="Erweitert: Export, Pilotangaben, Rekorder, Maus-Diagnose" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -737,6 +737,7 @@
                     <StackPanel Orientation="Horizontal">
                         <RadioButton x:Name="ReportTab" Style="{StaticResource Segment}" Content="_Auswertung und Export" IsChecked="True" GroupName="Advanced" />
                         <RadioButton x:Name="RecorderTab" Style="{StaticResource Segment}" Content="E_reignisrekorder" GroupName="Advanced" />
+                        <RadioButton x:Name="RawTab" Style="{StaticResource Segment}" Content="_Maus-Diagnose" GroupName="Advanced" />
                     </StackPanel>
                 </Border>
                 <TextBlock Text="Erweitert" Style="{StaticResource Text.Title}" VerticalAlignment="Center" />
@@ -746,6 +747,29 @@
                                       Visibility="{Binding IsChecked, ElementName=ReportTab, Converter={StaticResource BoolToVisibility}}" />
                 <recording:RecorderView DataContext="{Binding Recorder}"
                                         Visibility="{Binding IsChecked, ElementName=RecorderTab, Converter={StaticResource BoolToVisibility}}" />
+                <ScrollViewer DataContext="{Binding RawInput}" VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding IsChecked, ElementName=RawTab, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel MaxWidth="900" HorizontalAlignment="Left">
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="Maus direkt abfragen (Raw Input)" Style="{StaticResource Text.Subtitle}" />
+                                <TextBlock Style="{StaticResource Text.Subtle}" Margin="0,4,0,12" TextWrapping="Wrap"
+                                           Text="Liest 10 Sekunden lang, was die Maus selbst meldet – vor Windows-Beschleunigung und Anpassungen: wie oft sie meldet, wie gleichmäßig, und ob eine Taste prellt (doppelt auslöst). Nur auf Klick, nichts wird gespeichert." />
+                                <Button Style="{StaticResource Button.Accent}" Content="10 Sekunden _messen" Command="{Binding MeasureCommand}" HorizontalAlignment="Left" />
+                                <TextBlock Text="{Binding Status}" Style="{StaticResource Text.Body}" Margin="0,12,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Results}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="16,12">
+                                        <TextBlock Text="{Binding}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
             </Grid>
         </DockPanel>
     </DataTemplate>

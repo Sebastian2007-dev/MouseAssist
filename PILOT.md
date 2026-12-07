@@ -28,7 +28,7 @@ Geschätzte Dauer 25–40 Minuten inkl. Pausen (Annahme, nach dem ersten Lauf ko
 
 ## 5. Bekannte Grenzen dieser Version
 - Ruhehalte-Aufgabe (3 × 5 s) und Scroll-Aufgabe aus der Testbatterie fehlen noch (P06, P09 vorerst nur per Befragung).
-- Ereignisse stammen aus WPF-Fensterereignissen, nicht aus Raw Input; Herkunft (physisch/injiziert) ist unbekannt, die zeitliche Auflösung hängt an der UI-Nachrichtenschleife.
+- Testereignisse stammen aus WPF-Fensterereignissen, nicht aus Raw Input; Herkunft (physisch/injiziert) ist unbekannt, die zeitliche Auflösung hängt an der UI-Nachrichtenschleife. Melderate und Tastenprellen getrennt prüfen: Erweitert → „Maus-Diagnose“ (Ergebnis notieren).
 - Bewertung mit den beim App-Start gelesenen Windows-Schwellen; Einstellungen während des Laufs nicht ändern.
 - P90/P95 bei 15–30 Versuchen nur grobe Hinweise; Bericht nennt immer n.
 

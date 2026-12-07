@@ -137,8 +137,10 @@ internal sealed class HomePage(
     public ICommand IntroCommand => intro;
 }
 
-internal sealed class AdvancedPage(ReportViewModel report, RecorderViewModel recorder, ICommand back) : PageViewModel
+internal sealed class AdvancedPage(ReportViewModel report, RecorderViewModel recorder, RawInput.RawInputViewModel rawInput, ICommand back) : PageViewModel
 {
+    public RawInput.RawInputViewModel RawInput => rawInput;
+
     public ReportViewModel Report => report;
 
     public RecorderViewModel Recorder => recorder;
