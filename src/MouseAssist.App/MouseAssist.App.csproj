@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\MouseAssist.Core\MouseAssist.Core.csproj" />
@@ -9,6 +9,10 @@
     <ProjectReference Include="..\MouseAssist.Agent\MouseAssist.Agent.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Resource Include="..\Assets\MouseAssist.png" Link="Assets\MouseAssist.png" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
@@ -16,6 +20,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\Assets\MouseAssist.ico</ApplicationIcon>
   </PropertyGroup>
 
 </Project>

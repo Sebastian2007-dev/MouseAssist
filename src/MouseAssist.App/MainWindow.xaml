@@ -16,10 +16,8 @@
         <!-- Kopfzeile: Name, Schrittanzeige im geführten Ablauf, Startseite, Theme -->
         <DockPanel Margin="28,16,20,8">
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                <Border Width="34" Height="34" CornerRadius="9" Background="{DynamicResource App.Accent}" Margin="0,0,12,0">
-                    <TextBlock Text="&#xE962;" FontFamily="{StaticResource IconFont}" FontSize="18" Foreground="{DynamicResource App.OnAccent}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
+                <Image Source="/Assets/MouseAssist.png" Width="36" Height="36" Margin="0,0,12,0"
+                       RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="MouseAssist-Symbol" />
                 <TextBlock Text="MouseAssist" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
